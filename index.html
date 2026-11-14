@@ -4350,6 +4350,16 @@ function maybeDropPowerup(e){
 }
  
 function awardKillCoins(e){
+  if(e.isSecretEncounter && !secretUfoRewardClaimed){
+    secretUfoRewardClaimed = true;
+    addCoins(250);
+    score += 2500;
+    document.getElementById('score').textContent = score;
+    const call = document.getElementById('wavecall');
+    call.textContent = '★ SECRET ENCOUNTER CLEARED — +250 COINS';
+    call.style.opacity = 1;
+    setTimeout(()=>{ call.style.opacity = 0; }, 2200);
+  }
   if(e.isBoss){
     addCoins(Math.round(rand(40, 60) * getKillMult() * currentDifficulty.currencyMult));  // 50 coins ± 10, scaled
   } else {
@@ -4668,11 +4678,11 @@ function waveComposition(w){
  
 let spawnQueue = [];
 let spawnTimer = 0;
+let secretUfoRewardClaimed = false;
 function startWave(w){
   spawnQueue = waveComposition(w).sort(()=>Math.random()-0.5);
-  // Rare hidden encounter: an unusually durable, shielded UFO can appear
-  // from wave 10 onward. It uses the normal UFO movement, weapons and art.
-  const secretUfoEncounter = w >= 10 && Math.random() < 0.08;
+  // The first secret UFO is guaranteed on wave 10; later sightings remain rare.
+  const secretUfoEncounter = w === 10 || (w > 10 && Math.random() < 0.08);
   if(secretUfoEncounter) spawnQueue.push('secret_ufo');
   spawnTimer = 0;
   // CORRUPTION: starts at wave 192, fully corrupted by wave 256
@@ -4687,7 +4697,7 @@ function startWave(w){
   maybeSpawnPortal(w);
   SFX.waveStart();
   const el = document.getElementById('wavecall');
-  el.textContent = secretUfoEncounter ? '⚠ UNKNOWN CONTACT — UFO SIGNATURE' : `WAVE ${w} INCOMING`;
+  el.textContent = w === 10 ? '⚠ CLASSIFIED CONTACT — THE HOLLOW ONE' : secretUfoEncounter ? '⚠ UNKNOWN CONTACT — UFO SIGNATURE' : `WAVE ${w} INCOMING`;
   el.style.opacity = 1;
   setTimeout(()=>{ el.style.opacity = 0; }, 1600);
 }
@@ -5970,6 +5980,16 @@ function drawEnemy(e){
     ctx.fillStyle='rgba(0,255,255,0.5)';
     ctx.fillRect(-3,e.h/2,6,H);
   }
+  if(e.isSecretEncounter){
+    ctx.strokeStyle = 'rgba(0,255,255,0.9)';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = '#00ffff';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, e.w*0.72, e.h*0.9, 0, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
   drawDamageState(0, 0, Math.max(e.w,e.h)/2, e.hp/e.maxHp, e.phase||0);
   ctx.restore();
  
@@ -6813,6 +6833,7 @@ async function resetGame(theme){
   MUSIC.setIntensity(currentDifficulty.musicIntensity);
   MUSIC.setScene('game');
   score=0; wave=1;
+  secretUfoRewardClaimed = false;
   dyingTimer = 0;
   scoreLog = []; cheatFlagged = false; cheatReason = ''; killsThisRun = 0; cheatDetectedThisRun = false;
   player.maxHp = Math.round(PLAYER_BASE_HP * (1 + getUpgradeBonus('upg_hp') + getPerkBonus('hp')));
