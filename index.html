@@ -4551,10 +4551,14 @@ function drawPowerups(){
  
 // ---------- Enemy factory ----------
 function spawnEnemy(type){
-  const base = { type, x: rand(60,W-60), y: -50, hp:1, maxHp:1, alive:true,
+  const isSecretUfo = type==='secret_ufo';
+  const base = { type: isSecretUfo ? 'ufo' : type, x: rand(60,W-60), y: -50, hp:1, maxHp:1, alive:true,
     fireCd: rand(30,90), angle: Math.PI/2, phase: rand(0,Math.PI*2) };
-  if(type==='ufo'){
-    Object.assign(base,{ hp:27, maxHp:27, w:36,h:16, speed:2.2, scoreVal:150 });
+  if(type==='ufo' || isSecretUfo){
+    Object.assign(base, isSecretUfo
+      ? { hp:180, maxHp:180, w:52,h:24, speed:1.8, scoreVal:900,
+          shieldHp:120, shieldMax:120, shieldHitTimer:0, isSecretEncounter:true }
+      : { hp:27, maxHp:27, w:36,h:16, speed:2.2, scoreVal:150 });
   } else if(type==='fighter'){
     Object.assign(base,{ hp:20, maxHp:20, w:26,h:22, speed:3, scoreVal:100, missileCd: rand(120,240) });
   } else if(type==='bomber'){
@@ -4666,6 +4670,10 @@ let spawnQueue = [];
 let spawnTimer = 0;
 function startWave(w){
   spawnQueue = waveComposition(w).sort(()=>Math.random()-0.5);
+  // Rare hidden encounter: an unusually durable, shielded UFO can appear
+  // from wave 10 onward. It uses the normal UFO movement, weapons and art.
+  const secretUfoEncounter = w >= 10 && Math.random() < 0.08;
+  if(secretUfoEncounter) spawnQueue.push('secret_ufo');
   spawnTimer = 0;
   // CORRUPTION: starts at wave 192, fully corrupted by wave 256
   rawCorruptionLevel = (w < 192 || w >= 314) ? 0 : Math.min(1, (w - 192) / (256 - 192));
@@ -4679,7 +4687,7 @@ function startWave(w){
   maybeSpawnPortal(w);
   SFX.waveStart();
   const el = document.getElementById('wavecall');
-  el.textContent = `WAVE ${w} INCOMING`;
+  el.textContent = secretUfoEncounter ? '⚠ UNKNOWN CONTACT — UFO SIGNATURE' : `WAVE ${w} INCOMING`;
   el.style.opacity = 1;
   setTimeout(()=>{ el.style.opacity = 0; }, 1600);
 }
