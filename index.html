@@ -2462,41 +2462,6 @@ function drawAircraftTemplate(ctx, th, kind, body, trim, exhaust){
   drawThruster(ctx,th,exhaust);
 }
 
-],
-  { id:'f16', name:'F-16 Fighting Falcon', unlock:{type:'coins', value:600}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#667b8b','#d8e6ed','rgba(110,190,255,0.85)'); } },
-  { id:'f15', name:'F-15 Eagle', unlock:{type:'coins', value:700}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#a7a9a4','#e8e8dc','rgba(255,190,90,0.85)'); } },
-  { id:'f22', name:'F-22 Raptor', unlock:{type:'coins', value:900}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#59636e','#aebdca','rgba(100,190,255,0.9)'); } },
-  { id:'f35', name:'F-35 Lightning II', unlock:{type:'coins', value:1000}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#596d7b','#c2d0d8','rgba(110,190,255,0.9)'); } },
-  { id:'eurofighter', name:'Eurofighter Typhoon', unlock:{type:'coins', value:850}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#89949a','#e4e9e9','rgba(160,210,255,0.85)'); } },
-  { id:'gripen', name:'Saab JAS 39 Gripen', unlock:{type:'coins', value:650}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#78909b','#d6e5ec','rgba(100,210,255,0.85)'); } },
-  { id:'rafale', name:'Dassault Rafale', unlock:{type:'coins', value:800}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#777f85','#dce2e5','rgba(130,190,255,0.85)'); } },
-  { id:'phantom', name:'F-4 Phantom II', unlock:{type:'coins', value:500}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#8b9691','#e4e0ce','rgba(255,170,90,0.85)'); } },
-  { id:'tomcat', name:'F-14 Tomcat', unlock:{type:'coins', value:750}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'variable','#aeb3b7','#f0f0eb','rgba(255,170,90,0.85)'); } },
-  { id:'mig21', name:'MiG-21 Fishbed', unlock:{type:'coins', value:450}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#8b967e','#d6ddc9','rgba(255,150,80,0.85)'); } },
-  { id:'mig29', name:'MiG-29 Fulcrum', unlock:{type:'coins', value:700}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#778b83','#d4e0d9','rgba(255,130,80,0.85)'); } },
-  { id:'su27', name:'Su-27 Flanker', unlock:{type:'coins', value:800}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#6d8791','#d2e0e5','rgba(110,190,255,0.85)'); } },
-  { id:'mirage2000', name:'Mirage 2000', unlock:{type:'coins', value:650}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#7d9aab','#dcebf2','rgba(120,200,255,0.85)'); } },
-  { id:'draken', name:'Saab 35 Draken', unlock:{type:'coins', value:550}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swing','#718b82','#d8e6d9','rgba(120,220,170,0.85)'); } },
-  { id:'viggen', name:'Saab 37 Viggen', unlock:{type:'coins', value:600}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#71828b','#e0e6e9','rgba(120,200,255,0.85)'); } },
-  { id:'hornet', name:'F/A-18 Hornet', unlock:{type:'coins', value:750}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#7e8991','#dce3e8','rgba(120,190,255,0.85)'); } },
-  { id:'harrier', name:'AV-8B Harrier', unlock:{type:'coins', value:500}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#7c8174','#d7d9c8','rgba(255,170,90,0.85)'); } },
-  { id:'starfighter', name:'F-104 Starfighter', unlock:{type:'coins', value:400}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#9aa1a4','#e7ecee','rgba(255,180,90,0.85)'); } }
-;
- 
-const BULLET_SKINS = [
-  { id:'default', name:'Standard', unlock:{type:'default'}, color:'#8ff' },
-  { id:'ember', name:'Ember', unlock:{type:'score', value:2000}, color:'#ff8844' },
-  { id:'toxic', name:'Toxic', unlock:{type:'wave', value:6}, color:'#7fff44' },
-  { id:'plasma', name:'Plasma', unlock:{type:'kills', value:200}, color:'#ff44ff' },
-  { id:'gold', name:'Golden Rounds', unlock:{type:'score', value:12000}, color:'#ffd700' },
-  { id:'crimson_bullet', name:'Crimson Rounds', unlock:{type:'wave', value:16}, color:'#ff3355' },
-  { id:'coin_bullet', name:'Bounty Rounds', unlock:{type:'coins', value:150}, color:'#ffae00' },
-  { id:'cash_bullet', name:'Reaper Rounds', unlock:{type:'cash', value:6}, color:'#6bff8f' },
-  { id:'nugget_bullet', name:'Nugget Rounds', unlock:{type:'nuggets', value:40}, color:'#d9a441' },
-  { id:'aurora_bullet', name:'Aurora Rounds', unlock:{type:'score', value:16000}, color:'#7fffd4' },
-  { id:'contraband_bullet', name:'Contraband Rounds', unlock:{type:'nuggets', value:80}, exclusive:true, color:'#ff2fd6' },
-  { id:'golden_pin_bullet', name:'Golden Pin', unlock:{type:'special'}, exclusive:true, unlockDesc:'Claimed from a limited drop — precision-machined CPU pin rounds.', color:'#f0c040' }
-
 const SHIP_SKINS = [
 
   { id:'default', name:'F-8 Standard', unlock:{type:'default'}, draw(ctx,th){
