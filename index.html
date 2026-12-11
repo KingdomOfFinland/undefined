@@ -2853,7 +2853,93 @@ const SHIP_SKINS = [
     ctx.fillStyle='#4dd67a'; ctx.fillRect(-14,7,7,3); ctx.fillRect(7,7,7,3);
     drawThruster(ctx,th,'rgba(77,214,122,0.85)');
   }}
-];
+
+ 
+// ---------- Real-world aircraft silhouettes (shared 2D jet template) ----------
+// All aircraft point nose-up and use the same local 44px canvas box as the
+// existing ship skins. These are cosmetic aircraft choices, not separate
+// physics or weapon systems.
+function drawAircraftTemplate(ctx, th, kind, body, trim, exhaust){
+  ctx.save();
+  ctx.fillStyle=body; ctx.strokeStyle=trim; ctx.lineWidth=1.5;
+  ctx.lineJoin='round';
+  ctx.beginPath();
+  switch(kind){
+    case 'delta': // Mirage / Rafale / Typhoon family
+      ctx.moveTo(0,-22); ctx.lineTo(5,-5); ctx.lineTo(20,9);
+      ctx.lineTo(20,12); ctx.lineTo(5,7); ctx.lineTo(3,17);
+      ctx.lineTo(-3,17); ctx.lineTo(-5,7); ctx.lineTo(-20,12);
+      ctx.lineTo(-20,9); ctx.lineTo(-5,-5); break;
+    case 'swept': // F-16 / F-18 / MiG family
+      ctx.moveTo(0,-22); ctx.lineTo(4,-7); ctx.lineTo(21,8);
+      ctx.lineTo(21,11); ctx.lineTo(5,7); ctx.lineTo(5,14);
+      ctx.lineTo(10,19); ctx.lineTo(5,19); ctx.lineTo(2,14);
+      ctx.lineTo(-2,14); ctx.lineTo(-5,19); ctx.lineTo(-10,19);
+      ctx.lineTo(-5,14); ctx.lineTo(-5,7); ctx.lineTo(-21,11);
+      ctx.lineTo(-21,8); ctx.lineTo(-4,-7); break;
+    case 'variable': // F-14 / Tornado
+      ctx.moveTo(0,-22); ctx.lineTo(4,-7); ctx.lineTo(19,3);
+      ctx.lineTo(17,10); ctx.lineTo(5,7); ctx.lineTo(5,15);
+      ctx.lineTo(9,19); ctx.lineTo(4,19); ctx.lineTo(2,15);
+      ctx.lineTo(-2,15); ctx.lineTo(-4,19); ctx.lineTo(-9,19);
+      ctx.lineTo(-5,15); ctx.lineTo(-5,7); ctx.lineTo(-17,10);
+      ctx.lineTo(-19,3); ctx.lineTo(-4,-7); break;
+    case 'canard': // Gripen / Rafale
+      ctx.moveTo(0,-22); ctx.lineTo(4,-7); ctx.lineTo(19,8);
+      ctx.lineTo(19,11); ctx.lineTo(5,7); ctx.lineTo(5,15);
+      ctx.lineTo(9,19); ctx.lineTo(5,19); ctx.lineTo(2,15);
+      ctx.lineTo(-2,15); ctx.lineTo(-5,19); ctx.lineTo(-9,19);
+      ctx.lineTo(-5,15); ctx.lineTo(-5,7); ctx.lineTo(-19,11);
+      ctx.lineTo(-19,8); ctx.lineTo(-4,-7); break;
+    case 'wide': // A-10 / Su-25 style broad wings
+      ctx.moveTo(0,-20); ctx.lineTo(4,-5); ctx.lineTo(22,4);
+      ctx.lineTo(22,10); ctx.lineTo(5,8); ctx.lineTo(5,14);
+      ctx.lineTo(10,19); ctx.lineTo(5,19); ctx.lineTo(2,14);
+      ctx.lineTo(-2,14); ctx.lineTo(-5,19); ctx.lineTo(-10,19);
+      ctx.lineTo(-5,14); ctx.lineTo(-5,8); ctx.lineTo(-22,10);
+      ctx.lineTo(-22,4); ctx.lineTo(-4,-5); break;
+    case 'swing': // Draken / delta interceptor
+      ctx.moveTo(0,-22); ctx.lineTo(5,-5); ctx.lineTo(21,11);
+      ctx.lineTo(17,13); ctx.lineTo(4,7); ctx.lineTo(3,17);
+      ctx.lineTo(-3,17); ctx.lineTo(-4,7); ctx.lineTo(-17,13);
+      ctx.lineTo(-21,11); ctx.lineTo(-5,-5); break;
+    default:
+      ctx.moveTo(0,-22); ctx.lineTo(5,-5); ctx.lineTo(20,9);
+      ctx.lineTo(5,7); ctx.lineTo(5,16); ctx.lineTo(-5,16);
+      ctx.lineTo(-5,7); ctx.lineTo(-20,9); ctx.lineTo(-5,-5);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Cockpit and simple national/airframe accents.
+  ctx.fillStyle='rgba(12,35,55,0.95)';
+  ctx.beginPath(); ctx.ellipse(0,-8,2.4,6,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=trim; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(-2,-2); ctx.lineTo(-2,5); ctx.moveTo(2,-2); ctx.lineTo(2,5); ctx.stroke();
+  ctx.fillStyle=trim;
+  ctx.fillRect(-15,8,5,2); ctx.fillRect(10,8,5,2);
+  ctx.restore();
+  drawThruster(ctx,th,exhaust);
+}
+
+],
+  { id:'f16', name:'F-16 Fighting Falcon', unlock:{type:'coins', value:600}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#667b8b','#d8e6ed','rgba(110,190,255,0.85)'); } },
+  { id:'f15', name:'F-15 Eagle', unlock:{type:'coins', value:700}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#a7a9a4','#e8e8dc','rgba(255,190,90,0.85)'); } },
+  { id:'f22', name:'F-22 Raptor', unlock:{type:'coins', value:900}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#59636e','#aebdca','rgba(100,190,255,0.9)'); } },
+  { id:'f35', name:'F-35 Lightning II', unlock:{type:'coins', value:1000}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#596d7b','#c2d0d8','rgba(110,190,255,0.9)'); } },
+  { id:'eurofighter', name:'Eurofighter Typhoon', unlock:{type:'coins', value:850}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#89949a','#e4e9e9','rgba(160,210,255,0.85)'); } },
+  { id:'gripen', name:'Saab JAS 39 Gripen', unlock:{type:'coins', value:650}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#78909b','#d6e5ec','rgba(100,210,255,0.85)'); } },
+  { id:'rafale', name:'Dassault Rafale', unlock:{type:'coins', value:800}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#777f85','#dce2e5','rgba(130,190,255,0.85)'); } },
+  { id:'phantom', name:'F-4 Phantom II', unlock:{type:'coins', value:500}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#8b9691','#e4e0ce','rgba(255,170,90,0.85)'); } },
+  { id:'tomcat', name:'F-14 Tomcat', unlock:{type:'coins', value:750}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'variable','#aeb3b7','#f0f0eb','rgba(255,170,90,0.85)'); } },
+  { id:'mig21', name:'MiG-21 Fishbed', unlock:{type:'coins', value:450}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#8b967e','#d6ddc9','rgba(255,150,80,0.85)'); } },
+  { id:'mig29', name:'MiG-29 Fulcrum', unlock:{type:'coins', value:700}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#778b83','#d4e0d9','rgba(255,130,80,0.85)'); } },
+  { id:'su27', name:'Su-27 Flanker', unlock:{type:'coins', value:800}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#6d8791','#d2e0e5','rgba(110,190,255,0.85)'); } },
+  { id:'mirage2000', name:'Mirage 2000', unlock:{type:'coins', value:650}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#7d9aab','#dcebf2','rgba(120,200,255,0.85)'); } },
+  { id:'draken', name:'Saab 35 Draken', unlock:{type:'coins', value:550}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swing','#718b82','#d8e6d9','rgba(120,220,170,0.85)'); } },
+  { id:'viggen', name:'Saab 37 Viggen', unlock:{type:'coins', value:600}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#71828b','#e0e6e9','rgba(120,200,255,0.85)'); } },
+  { id:'hornet', name:'F/A-18 Hornet', unlock:{type:'coins', value:750}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#7e8991','#dce3e8','rgba(120,190,255,0.85)'); } },
+  { id:'harrier', name:'AV-8B Harrier', unlock:{type:'coins', value:500}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#7c8174','#d7d9c8','rgba(255,170,90,0.85)'); } },
+  { id:'starfighter', name:'F-104 Starfighter', unlock:{type:'coins', value:400}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#9aa1a4','#e7ecee','rgba(255,180,90,0.85)'); } }
+;
  
 const BULLET_SKINS = [
   { id:'default', name:'Standard', unlock:{type:'default'}, color:'#8ff' },
