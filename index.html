@@ -3929,29 +3929,59 @@ function spawnAllies(count){
 function updateAllies(){
   for(const a of allies){
     if(!a.alive) continue;
-    if(a.rapidFireT>0) a.rapidFireT--;
-    if(a.shieldT>0) a.shieldT--;
-    if(a.spreadT>0) a.spreadT--;
- 
+
+    const infinityWingman = !!player.infinityMode;
+    if(infinityWingman){
+      // Infinity Mode is shared with the whole wingman squadron.
+      a.hp = a.maxHp;
+      a.rapidFireT = 2;
+      a.spreadT = 2;
+      a.shieldT = 2;
+      a.fireCd = 0;
+    } else {
+      if(a.rapidFireT>0) a.rapidFireT--;
+      if(a.shieldT>0) a.shieldT--;
+      if(a.spreadT>0) a.spreadT--;
+    }
+
     const tx = player.x + a.formOffset.dx;
     const ty = player.y + a.formOffset.dy;
     a.x += (tx-a.x)*0.08;
     a.y += (ty-a.y)*0.08;
     a.phase += 0.05;
- 
+
+    let nearest=null, bd=99999;
+    for(const e of enemies){
+      if(!e.alive) continue;
+      const d = dist(a,e);
+      if(d<bd){ bd=d; nearest=e; }
+    }
+
+    if(infinityWingman){
+      // Each wingman gets an independently aimed, full-strength Infinity beam.
+      a.infinityBeamTarget = nearest && bd<900 ? {x:nearest.x,y:nearest.y,ref:nearest} : null;
+      if(a.infinityBeamTarget){
+        const target = a.infinityBeamTarget.ref;
+        if(target.alive && damageEnemy(target,1000000/60)){
+          target.alive=false;
+          addScore(target.scoreVal);
+          explodeEnemy(target);
+          maybeDropPowerup(target);
+          awardKillCoins(target);
+          if(target.type==='blimp') spawnBlimpGas(target);
+        }
+      }
+    } else {
+      a.infinityBeamTarget = null;
+    }
+
     a.fireCd--;
     if(a.fireCd<=0){
-      let nearest=null, bd=99999;
-      for(const e of enemies){
-        if(!e.alive) continue;
-        const d = dist(a,e);
-        if(d<bd){ bd=d; nearest=e; }
-      }
-      if(nearest && bd<420){
+      if(nearest && bd<(infinityWingman ? 900 : 420)){
         const ang = Math.atan2(nearest.y-a.y, nearest.x-a.x);
         SFX.shoot();
         bullets.push({x:a.x,y:a.y,vx:Math.cos(ang)*10,vy:Math.sin(ang)*10,w:4,h:8,side:'player'});
-        if(player.wideRangeT>0){
+        if(player.wideRangeT>0 || infinityWingman){
           bullets.push({x:a.x,y:a.y-4,vx:Math.cos(ang)*10,vy:Math.sin(ang)*10,w:3,h:6,side:'player'});
         }
         if(a.spreadT>0){
@@ -3959,7 +3989,7 @@ function updateAllies(){
           bullets.push({x:a.x,y:a.y,vx:Math.cos(ang+0.25)*10,vy:Math.sin(ang+0.25)*10,w:3,h:6,side:'player'});
         }
       }
-      a.fireCd = a.rapidFireT>0 ? 14 : 28;
+      a.fireCd = infinityWingman ? 0 : (a.rapidFireT>0 ? 14 : 28);
     }
   }
   allies = allies.filter(a=>a.alive);
@@ -3981,7 +4011,13 @@ function drawAllies(){
     if(!a.alive) continue;
     ctx.save();
     ctx.translate(a.x,a.y);
-    ctx.fillStyle='#2a9d8f'; ctx.strokeStyle='#4ecdc4'; ctx.lineWidth=1.5;
+    if(player.infinityMode){
+      ctx.shadowColor='#00eaff'; ctx.shadowBlur=18;
+      ctx.strokeStyle='rgba(255,45,230,0.9)'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(0,0,20+Math.sin(frame*0.22+a.phase)*2,0,Math.PI*2); ctx.stroke();
+    }
+    ctx.fillStyle=player.infinityMode?'#ff4de1':'#2a9d8f';
+    ctx.strokeStyle=player.infinityMode?'#00f5ff':'#4ecdc4'; ctx.lineWidth=1.5;
     ctx.beginPath();
     ctx.moveTo(0,-11); ctx.lineTo(8,9); ctx.lineTo(0,4); ctx.lineTo(-8,9);
     ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -3991,6 +4027,18 @@ function drawAllies(){
       ctx.beginPath(); ctx.arc(0,0,16*pulse,0,Math.PI*2); ctx.stroke();
     }
     ctx.restore();
+    if(player.infinityMode && a.infinityBeamTarget){
+      const target=a.infinityBeamTarget;
+      ctx.save();
+      ctx.globalCompositeOperation='lighter';
+      ctx.lineCap='round';
+      ctx.shadowColor='#00eaff'; ctx.shadowBlur=16;
+      ctx.strokeStyle='rgba(255,55,225,0.95)'; ctx.lineWidth=5;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(target.x,target.y); ctx.stroke();
+      ctx.strokeStyle='rgba(120,250,255,0.95)'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(target.x,target.y); ctx.stroke();
+      ctx.restore();
+    }
     if(a.hp<a.maxHp){
       ctx.fillStyle='#300'; ctx.fillRect(a.x-14,a.y-20,28,3);
       ctx.fillStyle='#4ecdc4'; ctx.fillRect(a.x-14,a.y-20,28*(a.hp/a.maxHp),3);
