@@ -3211,7 +3211,11 @@ const ACHIEVEMENTS = [
   {id:'wave_100',name:'Century Club',desc:'Reach wave 100.',metric:'bestWave',value:100,category:'Survival',reward:1500},
   {id:'wave_250',name:'Unreasonably Persistent',desc:'Reach wave 250.',metric:'bestWave',value:250,category:'Survival',reward:3000},
   {id:'wave_500',name:'This Is a Full-Time Job',desc:'Reach wave 500.',metric:'bestWave',value:500,category:'Survival',reward:6000},
-  {id:'wave_1000',name:'Four Digits',desc:'Reach wave 1,000.',metric:'bestWave',value:1000,category:'Survival',reward:12000},
+  {id:'wave_512',name:'512?',desc:'Reach wave 512. how did you get here?',metric:'bestWave',value:512,category:'???',reward:5120,hidden:true},
+  {id:'wave_666',name:'The Beast',desc:'Reach wave 666.',metric:'bestWave',value:666,category:'???',reward:6660,hidden:true},
+  {id:'wave_690',name:'NICE²',desc:'Reach wave 690. nice, squared.',metric:'bestWave',value:690,category:'???',reward:6900,hidden:true},
+  {id:'wave_777',name:'Lucky Seven',desc:'Reach wave 777.',metric:'bestWave',value:777,category:'???',reward:7770,hidden:true},
+  {id:'wave_1000',name:'Touch Grass',desc:'Reach wave 1,000. please go outside.',metric:'bestWave',value:1000,category:'Survival',reward:12000,special:true},
   {id:'wave_2048',name:'Power of Two',desc:'Reach wave 2,048.',metric:'bestWave',value:2048,category:'Survival',reward:20000},
   {id:'distance_10',name:'Long Haul',desc:'Fly 10 km in total.',metric:'totalDistance',value:10000,category:'Flight',reward:150},
   {id:'distance_100',name:'Frequent Flyer',desc:'Fly 100 km in total.',metric:'totalDistance',value:100000,category:'Flight',reward:750},
@@ -3257,8 +3261,10 @@ function showAchievementToast(a){
   const old=document.getElementById('achievementToast'); if(old) old.remove();
   const toast=document.createElement('div');
   toast.id='achievementToast';
-  toast.style.cssText='position:absolute;z-index:10020;top:18px;left:50%;transform:translateX(-50%);width:min(360px,88%);padding:12px 16px;border:1px solid #78caff;border-radius:12px;background:linear-gradient(135deg,rgba(8,28,58,.97),rgba(12,65,112,.95));box-shadow:0 0 24px #168cff88;color:#fff;text-align:left;pointer-events:none;font:13px Arial,sans-serif;';
-  toast.innerHTML='<div style="font-size:10px;letter-spacing:2px;color:#8bd5ff;">🏆 ACHIEVEMENT UNLOCKED</div><div style="font-weight:bold;font-size:17px;margin:4px 0;">'+a.name+'</div><div style="font-size:11px;color:#d4eaff;">'+a.desc+'</div><div style="font-size:11px;color:#ffd76b;margin-top:5px;">+'+a.reward.toLocaleString()+' coins</div>';
+  const isSpecial=!!a.special;
+  toast.style.cssText='position:absolute;z-index:10020;top:18px;left:50%;transform:translateX(-50%);width:min(390px,90%);padding:15px 18px;border:2px solid '+(isSpecial?'#ffd76b':'#78caff')+';border-radius:14px;background:'+(isSpecial?'linear-gradient(135deg,rgba(54,29,5,.98),rgba(112,67,8,.97))':'linear-gradient(135deg,rgba(8,28,58,.97),rgba(12,65,112,.95))')+';box-shadow:0 0 '+(isSpecial?'38px #ffbd3caa':'24px #168cff88')+';color:#fff;text-align:left;pointer-events:none;font:13px Arial,sans-serif;'+(isSpecial?'animation:achievementTouchGrassPulse 1s ease-in-out infinite alternate;':'');
+  if(isSpecial&&!document.getElementById('touchGrassAchievementStyle')){const style=document.createElement('style');style.id='touchGrassAchievementStyle';style.textContent='@keyframes achievementTouchGrassPulse{from{filter:brightness(1);transform:translateX(-50%) scale(1)}to{filter:brightness(1.35);transform:translateX(-50%) scale(1.035)}}';document.head.appendChild(style);}
+  toast.innerHTML='<div style="font-size:10px;letter-spacing:2px;color:'+(isSpecial?'#ffd76b':'#8bd5ff')+';">'+(isSpecial?'🌿 SPECIAL ACHIEVEMENT UNLOCKED':'🏆 ACHIEVEMENT UNLOCKED')+'</div><div style="font-weight:bold;font-size:'+(isSpecial?'21px':'17px')+';margin:4px 0;">'+a.name+'</div><div style="font-size:11px;color:#d4eaff;">'+a.desc+'</div><div style="font-size:11px;color:#ffd76b;margin-top:5px;">+'+a.reward.toLocaleString()+' coins</div>';
   document.getElementById('wrap').appendChild(toast);
   SFX.achievement();
   setTimeout(()=>toast.remove(),4800);
