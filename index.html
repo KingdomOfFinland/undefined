@@ -3191,23 +3191,34 @@ function showAchievementToast(a){
 }
 function checkAchievements(){
   const stats=getStats(), state=getAchievementState();
-  let changed=false;
+  const newlyUnlocked=[];
   for(const a of ACHIEVEMENTS){
     if(state[a.id]) continue;
     const value=getAchievementMetric(a.metric,stats);
     if(value>=a.value){
       const record={unlockedAt:Date.now(),reward:a.reward};
-      state[a.id]=record; changed=true;
-      if(a.reward) addCoins(a.reward);
-      showAchievementToast(a);
-      const uid=window.__currentUid;
-      if(uid){
-        set(ref(db,'players/'+uid+'/achievements/'+a.id),record).catch(e=>console.warn('achievement cloud save failed',e));
-      }
+      state[a.id]=record;
+      newlyUnlocked.push({achievement:a,record});
     }
   }
-  if(changed) saveAchievementState(state);
-  return changed;
+  // Persist unlocks BEFORE rewards, audio, or cloud requests. This makes the
+  // payout idempotent even if a notification or network operation fails.
+  if(newlyUnlocked.length) saveAchievementState(state);
+  for(const item of newlyUnlocked){
+    const a=item.achievement, record=item.record;
+    try{
+      if(a.reward) addCoins(a.reward);
+      showAchievementToast(a);
+    }catch(e){console.warn('achievement notification failed',e);}
+    const uid=window.__currentUid;
+    if(uid){
+      try{
+        set(ref(db,'players/'+uid+'/achievements/'+a.id),record)
+          .catch(e=>console.warn('achievement cloud save failed',e));
+      }catch(e){console.warn('achievement cloud save failed',e);}
+    }
+  }
+  return newlyUnlocked.length>0;
 }
 async function loadCloudAchievements(){
   const uid=window.__currentUid; if(!uid) return;
@@ -3223,14 +3234,13 @@ async function loadCloudAchievements(){
   }catch(e){console.warn('could not load cloud achievements',e);}
 }
 function openAchievementsModal(){
-  checkAchievements();
   const wrap=document.getElementById('wrap');
   const old=document.getElementById('achievementsOverlay'); if(old) old.remove();
   const state=getAchievementState(), stats=getStats();
   const unlocked=ACHIEVEMENTS.filter(a=>state[a.id]).length;
   const overlay=document.createElement('div');
   overlay.id='achievementsOverlay';
-  overlay.style.cssText='position:absolute;inset:0;z-index:10010;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,5,18,.88);backdrop-filter:blur(10px);';
+  overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,5,18,.92);backdrop-filter:blur(10px);';
   const panel=document.createElement('div');
   panel.style.cssText='width:min(760px,96%);max-height:88%;overflow:auto;padding:20px;border:1px solid #65baff;border-radius:14px;background:linear-gradient(145deg,#071a35,#102f54);box-shadow:0 0 32px #168cff55;color:#eaf6ff;font:13px Arial,sans-serif;';
   const head=document.createElement('div');
@@ -3256,7 +3266,7 @@ function openAchievementsModal(){
       row.append(info,meta);panel.appendChild(row);
     }
   }
-  overlay.appendChild(panel);wrap.appendChild(overlay);
+  overlay.appendChild(panel);document.body.appendChild(overlay);
   overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
 }
 window.addEventListener('uf-authchanged',()=>loadCloudAchievements());
