@@ -1402,7 +1402,8 @@ window.addEventListener('unhandledrejection', e => {
 });
 
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+let infinityKeyWasDown = false;
+window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if(e.key === ' ' && running) e.preventDefault(); });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
 // ---------- Remappable action keybinds ----------
@@ -1427,7 +1428,8 @@ const ACTIONS = [
   { id:'gravitywell_ability',   label:'Gravity Well',         default:'6' },
   { id:'corruptionpurge_ability', label:'Corruption Purge',   default:'7' },
   { id:'immunity_ability',      label:'Immunity (Kamikaze)',  default:'8' },
-  { id:'shapeshift_ability',    label:'Shapeshift',           default:'9' }
+  { id:'shapeshift_ability',    label:'Shapeshift',           default:'9' },
+  { id:'infinity_ability',      label:'Infinity Mode',         default:'g' }
 ];
 function getKeybindsRaw(){
   try { return JSON.parse(localStorage.getItem('uf_keybinds')) || {}; }
@@ -3957,7 +3959,7 @@ const player = {
   cloakT:0, cloakAbilityCd:0,
   gravityWellT:0, gravityWellAbilityCd:0, gravityWellX:0, gravityWellY:0,
   corruptionPurgeT:0, corruptionPurgeAbilityCd:0,
-  immuneT:0, immuneAbilityCd:0, infinityT:0, infinityAmmo:false,
+  immuneT:0, immuneAbilityCd:0, infinityT:0, infinityAmmo:false, infinityMode:false, beamActive:false,
   // ---- Shapeshift (key 9): lock+release like the main missile, but its
   // own separate lock so it doesn't fight over player.lockTarget. Killing
   // the locked enemy with this missile turns the player into that enemy
@@ -3978,7 +3980,7 @@ const AFTERBURNER_MIN_TO_ACTIVATE = 8; // can't re-engage on fumes — avoids fl
 const DISTANCE_PER_SPEED_UNIT = 0.12; // tuning knob for how fast the DISTANCE stat climbs
  
 function damagePlayer(amount){
-  if(player.immuneT>0 || player.infinityT>0) return false;
+  if(godMode || player.infinityMode || player.immuneT>0 || player.infinityT>0) return false;
   if(player.shieldT>0) return false;
   player.hp -= amount * currentDifficulty.dmgMult;
   return true;
@@ -4602,6 +4604,16 @@ function updatePowerups(){
 }
  
 function updatePowerupTimers(){
+  if(player.infinityMode){
+    player.fireCd=0; player.flareCd=0; player.nukeCd=0;
+    player.shieldAbilityCd=0; player.missilePanicAbilityCd=0; player.commsJamAbilityCd=0;
+    player.emergencyHealCd=0; player.spawnBubbleCd=0; player.missileCultCd=0;
+    player.empPulseAbilityCd=0; player.overchargeAbilityCd=0; player.cloakAbilityCd=0;
+    player.gravityWellAbilityCd=0; player.corruptionPurgeAbilityCd=0;
+    player.immuneAbilityCd=0; player.shapeshiftAbilityCd=0;
+    player.missilePanicCd=0; player.commsJamAbilityCd=0;
+    player.rapidFireT=2; player.spreadT=2; player.fireRateT=2;
+  }
   if(player.rapidFireT>0) player.rapidFireT--;
   if(player.shieldT>0) player.shieldT--;
   if(player.spreadT>0) player.spreadT--;
@@ -4904,8 +4916,8 @@ function startWave(w){
  
 // ---------- Input actions ----------
 function tryFireGun(){
-  if(player.fireCd>0) return;
-  let cd = player.rapidFireT>0 ? 4 : 8;
+  if(player.fireCd>0 && !player.infinityMode) return;
+  let cd = player.infinityMode ? 0 : (player.rapidFireT>0 ? 4 : 8);
   if(player.fireRateT>0) cd = Math.max(1, Math.round(cd*0.875)); // +12.5% fire rate (power-up)
   if(player.overchargeT>0) cd = Math.max(1, Math.round(cd*0.55)); // Overcharge ability — big fire-rate spike
   cd = Math.max(1, Math.round(cd * (1 - getUpgradeBonus('upg_firerate') - getPerkBonus('firerate')))); // permanent upgrade + temp limited-item perk, stacks
@@ -5066,6 +5078,16 @@ function updatePlayer(){
   if(player.fireCd>0) player.fireCd--;
   if(player.flareCd>0) player.flareCd--;
  
+  const infinityKeyDown = !!keys[getKeybind('infinity_ability')];
+  if(infinityKeyDown && !infinityKeyWasDown && localStorage.getItem('uf_infinity_unlocked') === '1'){
+    player.infinityMode = !player.infinityMode;
+    godMode = player.infinityMode;
+    if(player.infinityMode){ player.hp=player.maxHp; player.immuneT=0; spawnParticles(player.x,player.y,'#ff55ff',36,7,5); SFX.shieldActivate(); }
+    else { spawnParticles(player.x,player.y,'#5ecbff',18,4,3); SFX.uiClick(); }
+  }
+  infinityKeyWasDown = infinityKeyDown;
+  player.beamActive = !!keys[' '];
+  if(player.infinityMode) player.fireCd=0;
   const shootHeld = keys[getKeybind('fire')] || (gp && gp.xBtn);
   const missileHeld = keys[getKeybind('missile')] || (gp && gp.oBtn);
   const flarePressed = keys[getKeybind('flare')] || (gp && gp.triBtn && !gamepadPrev.tri);
@@ -5824,6 +5846,18 @@ function damageEnemy(e, amount){
 }
 
 function updateCollisions(){
+  // Infinity beam: 1 damage per microsecond = 1,000,000 DPS.
+  // The fixed 60 Hz simulation applies the equivalent damage per tick.
+  if(player.infinityMode && player.beamActive){
+    const beamDamage = 1000000 / 60;
+    for(const e of enemies){
+      if(!e.alive || Math.abs(e.x-player.x) > Math.max(12,e.w*0.45) || e.y > player.y) continue;
+      if(damageEnemy(e,beamDamage)){
+        e.alive=false; addScore(e.scoreVal); explodeEnemy(e); maybeDropPowerup(e); awardKillCoins(e);
+        if(e.type==='blimp') spawnBlimpGas(e);
+      }
+    }
+  }
   // player bullets vs enemies
   for(const b of bullets){
     for(const e of enemies){
@@ -7063,6 +7097,13 @@ function render(){
   drawBullets();
   drawMissiles();
   drawPlayer();
+  if(player.infinityMode && player.beamActive){
+    ctx.save(); ctx.globalAlpha=0.88; ctx.shadowColor='#ff42ff'; ctx.shadowBlur=22;
+    const grad=ctx.createLinearGradient(player.x,player.y-18,player.x,0);
+    grad.addColorStop(0,'#ffffff'); grad.addColorStop(0.35,'#ff55ff'); grad.addColorStop(1,'rgba(70,245,255,0.12)');
+    ctx.fillStyle=grad; ctx.fillRect(player.x-7,0,14,player.y-18);
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(player.x,player.y-18); ctx.lineTo(player.x,0); ctx.stroke(); ctx.restore();
+  }
   drawParticles();
   drawBuffHud();
   if(earthTheme && gameMode !== 'solar'){
