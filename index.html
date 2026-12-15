@@ -277,8 +277,8 @@
   #authStatus.signedout { color:#8cf; }
 </style>
     <!-- AI/crawler info block — for accurate AI overviews and search summaries -->
-    <meta name="description" content="Undefined Fighter — a browser-based jet combat game by KingdomOfFinland. Fly an F-8 fighter jet, fight waves of UFOs, drones, bombers, cruisers, carriers, blimps and bosses. Features upgrades, abilities, skins, a daily shop, limited drops, a global leaderboard, Earth mode, Solar Panel mode, gamepad support, and Fish Auth cloud accounts.">
-    <meta name="keywords" content="Undefined Fighter, KingdomOfFinland, browser game, jet game, fighter game, F-8, Fish Auth, undefined fighter wiki">
+    <meta name="description" content="Undefined Fighter — a browser-based jet combat game by KingdomOfFinland. Fly an F-8 fighter jet, fight waves of UFOs, drones, bombers, cruisers, carriers, blimps and bosses. Features upgrades, abilities, skins, a daily shop, limited drops, a global leaderboard, Earth mode, Solar Panel mode, gamepad support, and Firebase cloud accounts.">
+    <meta name="keywords" content="Undefined Fighter, KingdomOfFinland, browser game, jet game, fighter game, F-8, Firebase Auth, undefined fighter wiki">
     <meta name="author" content="KingdomOfFinland">
     <meta property="og:title" content="Undefined Fighter">
     <meta property="og:description" content="A browser-based jet combat game by KingdomOfFinland. Fight waves of enemies as an F-8 fighter jet with upgrades, abilities, skins and a global leaderboard.">
@@ -288,7 +288,7 @@
       "@type": "VideoGame",
       "name": "Undefined Fighter",
       "author": { "@type": "Person", "name": "KingdomOfFinland" },
-      "description": "Undefined Fighter is a browser-based jet combat game created by KingdomOfFinland. The player controls an F-8 Crusader fighter jet and fights waves of enemies including UFOs, drones, bombers, cruisers, carriers, blimps, helicopters, and bosses. The game features upgrades, purchasable abilities (Shield Burst, Missile Panic, Comms Jam, Call Backup, Spawn Bubble, Missile Cult, Afterburner), cosmetic skins, a daily shop with rarity tiers (Silver, Gold, Diamond, Obsidian, Emerald, Lottery), limited-time drops, a Firebase-backed global leaderboard, Earth mode with procedural terrain, Solar Panel mode, gamepad support, and Fish Auth cloud accounts.",
+      "description": "Undefined Fighter is a browser-based jet combat game created by KingdomOfFinland. The player controls an F-8 Crusader fighter jet and fights waves of enemies including UFOs, drones, bombers, cruisers, carriers, blimps, helicopters, and bosses. The game features upgrades, purchasable abilities (Shield Burst, Missile Panic, Comms Jam, Call Backup, Spawn Bubble, Missile Cult, Afterburner), cosmetic skins, a daily shop with rarity tiers (Silver, Gold, Diamond, Obsidian, Emerald, Lottery), limited-time drops, a Firebase-backed global leaderboard, Earth mode with procedural terrain, Solar Panel mode, gamepad support, and Firebase cloud accounts.",
       "genre": ["Action", "Arcade", "Shooter"],
       "gamePlatform": "Web Browser",
       "operatingSystem": "Any (browser-based)",
@@ -304,14 +304,14 @@
         "Earth mode with procedural terrain, houses and planetary backgrounds",
         "Solar Panel mode",
         "Gamepad support (PS3/standard layout)",
-        "Fish Auth cloud accounts (username@fish.local or Google)",
+        "Firebase cloud accounts (username@fish.local or Google)",
         "Mobile touch controls"
       ],
       "applicationCategory": "Game",
       "isAccessibleForFree": true
     }
     </script>
-    <meta name="ai-description" content="Undefined Fighter is a free browser jet combat game by KingdomOfFinland (https://kingdomoffinland.github.io/undefined/). It is a hobby/personal project, not a commercial game. The player flies an F-8 Crusader and fights waves of enemies. It has a Fandom wiki at undefined-fighter.fandom.com. It uses Firebase for leaderboards and Fish Auth for player accounts. The game is built as a single HTML file.">
+    <meta name="ai-description" content="Undefined Fighter is a free browser jet combat game by KingdomOfFinland (https://kingdomoffinland.github.io/undefined/). It is a hobby/personal project, not a commercial game. The player flies an F-8 Crusader and fights waves of enemies. It has a Fandom wiki at undefined-fighter.fandom.com. It uses Firebase for leaderboards and Firebase Auth for player accounts. The game is built as a single HTML file.">
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -329,25 +329,10 @@
     measurementId: "G-KNEH4SXY4N"
   };
 
-  // ---------- Fish Auth Firebase (shared player accounts) ----------
-  const fishAuthConfig = {
-    apiKey: "AIzaSyDR-yla1Pv_NK6TDrb0icQnC5mfrPQo2iM",
-    authDomain: "fish-auth-b87c0.firebaseapp.com",
-    databaseURL: "https://fish-auth-b87c0-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "fish-auth-b87c0",
-    storageBucket: "fish-auth-b87c0.firebasestorage.app",
-    messagingSenderId: "363427570417",
-    appId: "1:363427570417:web:68c1db168fd372f343bf50",
-    measurementId: "G-NSZ4MKWM29"
-  };
-
-  const ufApp   = initializeApp(ufConfig, 'uf');
-  const fishApp = initializeApp(fishAuthConfig, 'fish-auth');
-
-  const db      = getDatabase(ufApp);
-  const fishDb  = getDatabase(fishApp);
-  const auth    = getAuth(ufApp);       // UF auth (legacy admin Google sign-in)
-  const fishAuth = getAuth(fishApp);    // Fish Auth (player accounts)
+  // Undefined Fighter uses its own Firebase project for player authentication and game data.
+  const ufApp = initializeApp(ufConfig, 'uf');
+  const db = getDatabase(ufApp);
+  const auth = getAuth(ufApp);
 
   // ---- Version check ----
   // Bump GAME_VERSION here every time you deploy. The 'gameVersion' node in
@@ -385,17 +370,16 @@
   window.__currentUid = null;
   window.__currentUser = null;
 
-  // Fish Auth handles player sign-in state
-  onAuthStateChanged(fishAuth, (user) => {
+  // Undefined Fighter Firebase handles player sign-in and player data.
+  onAuthStateChanged(auth, (user) => {
     window.__currentUid = user ? user.uid : null;
     window.__currentUser = user ? { uid: user.uid, name: user.displayName || null, email: user.email || null, photo: user.photoURL || null } : null;
     if(user){
-      console.log('%c[FISH AUTH SIGNED IN]', 'color:#0f8;font-weight:bold;', 'uid:', user.uid, 'email:', user.email);
-      // Sync player data from fish-auth db into UF
-      const playerRef = ref(fishDb, 'players/' + user.uid);
+      console.log('%c[UF AUTH SIGNED IN]', 'color:#0f8;font-weight:bold;', 'uid:', user.uid, 'email:', user.email);
+      const playerRef = ref(db, 'players/' + user.uid);
       get(playerRef).then(snap => {
         if(snap.exists()){
-          window.__fishPlayerData = snap.val();
+          window.__ufPlayerData = snap.val();
           window.dispatchEvent(new CustomEvent('uf-playerdata', { detail: snap.val() }));
         }
       });
@@ -418,11 +402,11 @@
     }
   };
 
-  // Fish Engine sign-in (username@fish.local via fishAuth)
+  // Firebase sign-in (username@fish.local via auth)
   window.__fishSignIn = async function(username, password){
     try{
       const email = username.trim().toLowerCase().slice(0,12) + '@fish.local';
-      const result = await signInWithEmailAndPassword(fishAuth, email, password);
+      const result = await signInWithEmailAndPassword(auth, email, password);
       return { ok:true, uid: result.user.uid };
     } catch(e){
       const reason = e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential' ? 'badpassword'
@@ -433,13 +417,13 @@
     }
   };
 
-  // Fish Engine register (creates username@fish.local account)
+  // Firebase account register (creates username@fish.local account)
   window.__fishRegister = async function(username, password){
     try{
       const email = username.trim().toLowerCase().slice(0,12) + '@fish.local';
-      const result = await createUserWithEmailAndPassword(fishAuth, email, password);
-      // Store profile in fish-auth db
-      await set(ref(fishDb, 'players/' + result.user.uid + '/profile'), {
+      const result = await createUserWithEmailAndPassword(auth, email, password);
+      // Store profile in Undefined Fighter database
+      await set(ref(db, 'players/' + result.user.uid + '/profile'), {
         name: username.trim().slice(0,12),
         createdAt: Date.now(),
         game: 'undefined-fighter'
@@ -453,14 +437,14 @@
     }
   };
 
-  // Google sign-in for players (via fishAuth)
+  // Google sign-in for players (via auth)
   window.__googleSignIn = async function(){
     try{
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      const result = await signInWithPopup(fishAuth, provider);
-      // Store/update profile in fish-auth db
-      await set(ref(fishDb, 'players/' + result.user.uid + '/profile'), {
+      const result = await signInWithPopup(auth, provider);
+      // Store/update profile in Undefined Fighter database
+      await set(ref(db, 'players/' + result.user.uid + '/profile'), {
         name: result.user.displayName || result.user.email.split('@')[0],
         email: result.user.email,
         photo: result.user.photoURL || null,
@@ -475,7 +459,7 @@
   };
 
   window.__playerSignOut = async function(){
-    try{ await signOut(fishAuth); return true; }
+    try{ await signOut(auth); return true; }
     catch(e){ console.error('Sign-out failed', e); return false; }
   };
 
@@ -514,7 +498,7 @@
     }
     let uid;
     try{
-      const result = await createUserWithEmailAndPassword(fishAuth, accountEmail(username), password);
+      const result = await createUserWithEmailAndPassword(auth, accountEmail(username), password);
       uid = result.user.uid;
     } catch(e){
       if(e.code === 'auth/email-already-in-use') return { ok:false, reason:'taken' };
@@ -523,7 +507,7 @@
       return { ok:false, reason:'error' };
     }
     try{
-      await set(ref(fishDb, 'players/' + uid + '/profile'), { name: normalizeName(username), createdAt: Date.now(), game: 'undefined-fighter' });
+      await set(ref(db, 'players/' + uid + '/profile'), { name: normalizeName(username), createdAt: Date.now(), game: 'undefined-fighter' });
     } catch(e){ console.error('profile write failed (non-fatal)', e); }
     return { ok:true, uid };
   };
@@ -532,7 +516,7 @@
     const key = normalizeName(username).toLowerCase();
     if(!key || !password) return { ok:false, reason:'empty' };
     try{
-      const result = await signInWithEmailAndPassword(fishAuth, accountEmail(username), password);
+      const result = await signInWithEmailAndPassword(auth, accountEmail(username), password);
       return { ok:true, uid: result.user.uid };
     } catch(e){
       if(e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password') return { ok:false, reason:'badpassword' };
@@ -1997,17 +1981,6 @@ function openAccountModal(){
           Sign in with Google
         </button>
 
-        <!-- Fish Engine sign-in -->
-        <div style="border:1px solid #0af;border-radius:3px;padding:12px;margin-bottom:8px;">
-          <div style="font-size:10px;color:#0af;margin-bottom:8px;letter-spacing:1px;">🐟 FISH ENGINE ACCOUNT</div>
-          <input id="acctUser" placeholder="Callsign (max 12 chars)" maxlength="12" value="${existingName}" style="width:100%;box-sizing:border-box;margin-bottom:6px;padding:6px;font-family:inherit;background:#031117;color:#cdeaff;border:1px solid #145;">
-          <input id="acctPass" type="password" placeholder="Password (6+ chars)" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:6px;font-family:inherit;background:#031117;color:#cdeaff;border:1px solid #145;">
-          <div style="display:flex;gap:8px;justify-content:center;">
-            <button id="acctLoginBtn">LOG IN</button>
-            <button id="acctRegisterBtn">REGISTER</button>
-          </div>
-        </div>
-
         <div id="acctStatus" style="font-size:10px;color:#f88;min-height:14px;margin-bottom:8px;"></div>
         <button id="acctCancelBtn" style="background:#123;color:#8cf;border:1px solid #145;font-size:11px;padding:6px 12px;font-weight:normal;box-shadow:none;">CANCEL</button>
       </div>
@@ -2033,39 +2006,7 @@ function openAccountModal(){
       }
     };
 
-    // Fish Engine sign-in
-    async function attempt(kind){
-      const nameIn = overlay.querySelector('#acctUser').value.trim();
-      const passIn = overlay.querySelector('#acctPass').value;
-      const loginBtn = overlay.querySelector('#acctLoginBtn');
-      const regBtn = overlay.querySelector('#acctRegisterBtn');
-      if(!nameIn){ statusEl.style.color='#f88'; statusEl.textContent='Enter a callsign.'; return; }
-      if(!passIn || passIn.length < 6){ statusEl.style.color='#f88'; statusEl.textContent='Password needs 6+ characters.'; return; }
-      const fn = kind === 'login' ? window.__accountLogin : window.__accountRegister;
-      if(!fn){ statusEl.style.color='#f88'; statusEl.textContent='Accounts unavailable right now.'; return; }
-      loginBtn.disabled = true; regBtn.disabled = true;
-      statusEl.style.color = '#8cf'; statusEl.textContent = kind === 'login' ? 'Logging in...' : 'Registering...';
-      const result = await fn(nameIn, passIn);
-      if(result.ok){
-        setUsername(nameIn);
-        startDonationWatch();
-        SFX.powerupPickup();
-        statusEl.style.color = '#0f8';
-        statusEl.textContent = kind === 'login' ? 'Logged in!' : 'Account secured!';
-        setTimeout(() => close(window.__currentUser), 500);
-      } else {
-        loginBtn.disabled = false; regBtn.disabled = false;
-        statusEl.style.color = '#f88';
-        statusEl.textContent = result.reason === 'taken' ? 'That callsign already has a password — log in instead.'
-          : result.reason === 'badpassword' ? 'Wrong password.'
-          : result.reason === 'notfound' ? 'No account with that callsign — try REGISTER.'
-          : result.reason === 'weakpassword' ? 'Password needs 6+ characters.'
-          : result.reason === 'empty' ? 'Enter a callsign and password.'
-          : 'Something went wrong — try again.';
-      }
-    }
-    overlay.querySelector('#acctLoginBtn').onclick = () => { SFX.uiClick(); attempt('login'); };
-    overlay.querySelector('#acctRegisterBtn').onclick = () => { SFX.uiClick(); attempt('register'); };
+
   });
 }
 function wireAuthBar(){
