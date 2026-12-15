@@ -1814,6 +1814,18 @@ function wireSettingsButtons(){
     };
   }
   updateGlitchBtnLabel();
+  const wingmanTestBtn = document.getElementById('wingmanTestBtn');
+  function refreshWingmanTestSetting(){
+    const enabled = localStorage.getItem('uf_wingman_test') === '1';
+    if(wingmanTestBtn) wingmanTestBtn.textContent = '✈ Wingman Test: ' + (enabled ? 'ON' : 'OFF');
+  }
+  if(wingmanTestBtn) wingmanTestBtn.onclick = () => {
+    SFX.uiClick();
+    const enabled = localStorage.getItem('uf_wingman_test') === '1';
+    localStorage.setItem('uf_wingman_test', enabled ? '0' : '1');
+    refreshWingmanTestSetting();
+  };
+  refreshWingmanTestSetting();
   const infinityBtn = document.getElementById('infinityToggleBtn');
   const infinityStatus = document.getElementById('infinityStatus');
   function refreshInfinitySetting(){
@@ -1924,6 +1936,8 @@ function openSettingsModal(){
       <button id="displayModeBtn" style="width:100%; margin-bottom:10px;">🖼 Display: FIT (bars)</button>
       <button id="difficultyBtn" style="width:100%; margin-bottom:10px;">⚔ Difficulty: NORMAL</button>
       <button id="glitchToggleBtn" style="width:100%; margin-bottom:6px;">🌀 Glitch Effects: ON</button>
+      <button id="wingmanTestBtn" style="width:100%; margin-bottom:6px;">✈ Wingman Test: OFF</button>
+      <div style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">Experimental: starts a normal run with two AI wingmen. OFF by default; does not affect skins or aircraft stats.</div>
       <button id="infinityToggleBtn" style="width:100%; margin-bottom:6px;">∞ Unlock Infinity — 100,000,000 coins</button>
       <div id="infinityStatus" style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">One-time unlock. No real money.</div>
       <div style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">Turns off screen-inversion/flicker visuals from high-corruption waves. Recommended if you're sensitive to flashing effects.</div>
@@ -7328,6 +7342,8 @@ async function resetGame(theme){
   player.distance=0; player.afterburnerActive=false; player.afterburnerFuel=player.afterburnerMaxFuel;
   document.getElementById('nukecount').textContent = 0;
   bullets=[]; enemyBullets=[]; missiles=[]; enemies=[]; flares=[]; particles=[]; bombs=[]; powerups=[]; allies=[]; gasClouds=[];
+  // Experimental wingman test is opt-in and disabled by default.
+  if(localStorage.getItem('uf_wingman_test') === '1') spawnAllies(2);
  
   // Apply any black-market consumables purchased for this run, then clear the queue.
   const pending = getPendingConsumables();
