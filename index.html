@@ -5808,10 +5808,9 @@ function addScore(amount){
   killsThisRun++;
   const now = performance.now();
  
-  // condition: single gain over 2000 (max legit single kill is the 2000-pt
-  // Mothership boss) — checked against the base amount so the SCORE x2
-  // power-up doesn't trip this
-  if(amount > 2000){
+  // condition: single gain over 10000 — checked against the base amount
+  // so the SCORE x2 power-up doesn't trip this
+  if(amount > 10000){
     cheatFlagged = true;
     cheatReason = 'DEVTOOLS/HACK USED (single gain > 2000)';
   }
