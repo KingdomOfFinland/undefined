@@ -469,14 +469,17 @@
   };
 
   // ---------- Player username/password accounts ----------
-  // Firebase Auth wants an email-shaped identifier, so a claimed callsign is
-  // mapped under the hood to a synthetic address (key@undefined-fighter.local)
-  // — players only ever see/type their callsign and a password, the "email"
-  // never appears anywhere. This reuses the SAME auth object as the Google
-  // admin sign-in above, so logging in as a player and signing in as admin
-  // are mutually exclusive on one tab (already true before this existed).
+  // Firebase Auth requires a valid email-shaped identifier. Players still
+  // enter only a callsign; this synthetic address stays internal to the game.
+  // Use a conventional public-style domain suffix (not .local, which Firebase
+  // rejects) and sanitize the local part so spaces/symbols cannot invalidate it.
   function accountEmail(username){
-    return username.trim().toLowerCase().slice(0,12) + '@fish.local';
+    const local = username.trim().toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^[_-]+|[_-]+$/g, '')
+      .slice(0,12) || 'pilot';
+    return local + '@undefinedfighter.com';
   }
   // Registers a NEW password for a callsign. Handles two cases the same way:
   // a brand-new callsign (claims it in usernames/{key} first), or an
