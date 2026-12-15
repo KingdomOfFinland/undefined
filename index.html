@@ -1880,7 +1880,7 @@ function openSettingsModal(){
           <option value="helsinki">Helsinki</option><option value="espoo">Espoo</option><option value="tampere">Tampere</option><option value="valkeakoski">Valkeakoski</option><option value="turku">Turku</option><option value="oulu">Oulu</option><option value="rovaniemi">Rovaniemi</option><option value="kuopio">Kuopio</option><option value="jyvaskyla">Jyväskylä</option>
         </select>
         <div id="weatherStatus" style="font-size:9px; color:#789; min-height:13px;">Weather loads when Earth Mode starts.</div>
-        <div style="font-size:8px; color:#567; margin-top:4px;">Data: Finnish Meteorological Institute Open Data (CC BY 4.0).</div>
+        <div style="font-size:8px; color:#567; margin-top:4px;">Data: Finnish Meteorological Institute Open Data · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:#8cf;">CC BY 4.0</a>.</div>
       </div>
       <div style="border-top:1px solid #145; margin:4px 0 10px; padding-top:10px;">
         <div style="font-size:10px; color:#8cf; margin-bottom:6px;">🖼 Custom ship image — personal only, stays on this device</div>
@@ -6452,7 +6452,8 @@ async function refreshFmiWeather(force){
     function latestValue(parameter){
       const match = series.find(node => String(node.getAttribute('gml:id') || node.getAttribute('id') || '').toLowerCase().includes(parameter.toLowerCase()));
       if(!match) return NaN;
-      const values = Array.from(match.getElementsByTagNameNS('*','value'));
+      let values = Array.from(match.getElementsByTagNameNS('*','value'));
+      if(!values.length) values = Array.from(match.getElementsByTagName('wml2:value'));
       for(let i=values.length-1;i>=0;i--){
         const value = Number(values[i].textContent);
         if(Number.isFinite(value)) return value;
@@ -6466,6 +6467,10 @@ async function refreshFmiWeather(force){
     if(!Number.isFinite(code) && !Number.isFinite(rainRate) && !Number.isFinite(cloudAmount)){
       throw new Error('No usable weather observations for ' + city);
     }
+    if(getWeatherCity() !== city){
+      updateWeatherStatus('Location changed · loading the new city…');
+      return;
+    }
     liveWeather = {
       condition:classifyFmiWeather(code,rainRate,temperature,cloudAmount),
       code:Number.isFinite(code)?code:null,
@@ -6478,6 +6483,7 @@ async function refreshFmiWeather(force){
     updateWeatherStatus('FMI weather unavailable · using normal game visuals');
   }finally{
     weatherRequestInFlight = false;
+    if(liveWeather.city !== getWeatherCity()) refreshFmiWeather(true);
   }
 }
 
@@ -6532,7 +6538,7 @@ const EARTH_SNOWFLAKES = Array.from({length:72}, () => ({
   drift: 0.25 + Math.random()*0.8, phase: Math.random()*Math.PI*2
 }));
 function drawEarthSnow(){
-  if(!isChristmasWindow() || (earthTheme && liveWeather.condition !== 'snow')) return;
+  if(!isChristmasWindow() || (earthTheme && liveWeather.condition !== 'unknown' && liveWeather.condition !== 'snow')) return;
   ctx.save();
   for(const flake of EARTH_SNOWFLAKES){
     const y = (flake.y + frame*flake.speed) % H;
