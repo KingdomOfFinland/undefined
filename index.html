@@ -2895,6 +2895,82 @@ const SHIP_SKINS = [
     }
   },
 
+  // ---------- GLITCH COLLECTION: four limited, cosmetic-only ship skins ----------
+  // These are granted by Firebase limitedItems entries (type:'skin',
+  // payload:{skinId:'...'}). They stay hidden from the normal grid until owned.
+  function drawGlitchCollectionShip(ctx, th, palette, variant){
+    const [base, glow, accent] = palette;
+    ctx.save();
+    ctx.fillStyle = base;
+    ctx.strokeStyle = glow;
+    ctx.lineWidth = 1.8;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 7;
+    ctx.beginPath();
+    ctx.moveTo(0,-21); ctx.lineTo(4,-6);
+    ctx.lineTo(18,7); ctx.lineTo(17,11); ctx.lineTo(5,7);
+    ctx.lineTo(4,17); ctx.lineTo(-4,17); ctx.lineTo(-5,7);
+    ctx.lineTo(-17,11); ctx.lineTo(-18,7); ctx.lineTo(-4,-6);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.save();
+    ctx.clip();
+    if(variant === 1){
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = accent;
+      for(let y=-15;y<16;y+=7) ctx.fillRect(-22,y,44,2);
+      ctx.fillStyle = glow;
+      ctx.fillRect(-3,-18,6,30);
+    } else if(variant === 2){
+      ctx.fillStyle = accent;
+      for(let y=-17;y<18;y+=5){
+        const offset = Math.sin(frame*0.17+y)*5;
+        ctx.fillRect(-18+offset,y,36,2);
+      }
+      ctx.fillStyle = glow;
+      ctx.fillRect(-2,-18,4,34);
+    } else if(variant === 3){
+      ctx.fillStyle = accent;
+      for(let i=0;i<8;i++){
+        const x = ((i*11 + Math.floor(frame*0.4))%34)-17;
+        const y = ((i*17 + Math.floor(frame*0.7))%34)-17;
+        ctx.fillRect(x,y,5,3);
+      }
+      ctx.fillStyle = glow;
+      ctx.fillRect(-13,2,26,1.5);
+    } else {
+      ctx.fillStyle = accent;
+      ctx.fillRect(-18,-12,36,3);
+      ctx.fillRect(-18,1,36,2);
+      ctx.fillRect(-18,12,36,2);
+      ctx.fillStyle = glow;
+      ctx.fillRect(-2,-19,4,36);
+      ctx.globalAlpha = 0.75;
+      ctx.fillRect(-20,-3,40,2);
+    }
+    ctx.restore();
+    ctx.fillStyle = '#eafaff';
+    ctx.beginPath(); ctx.ellipse(0,-7,2.2,5.5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = glow;
+    ctx.fillRect(-16,7,7,2); ctx.fillRect(9,7,7,2);
+    ctx.restore();
+    drawThruster(ctx,th,glow);
+  }
+
+  { id:'glitch_null_fighter', name:'NULL//FIGHTER', unlock:{type:'special'}, exclusive:true,
+    unlockDesc:'Glitch Collection · limited drop. A fighter partially erased from reality.',
+    draw(ctx,th){ drawGlitchCollectionShip(ctx,th,['#10070b','#ff304f','#ff9aaa'],0); }},
+  { id:'glitch_404_drone', name:'404//DRONE', unlock:{type:'special'}, exclusive:true,
+    unlockDesc:'Glitch Collection · limited drop. Signal lost. Style found.',
+    draw(ctx,th){ drawGlitchCollectionShip(ctx,th,['#100b20','#b66bff','#35f4ff'],1); }},
+  { id:'glitch_corruption', name:'CORRUPTION', unlock:{type:'special'}, exclusive:true,
+    unlockDesc:'Glitch Collection · limited drop. The pixels refuse to stay in place.',
+    draw(ctx,th){ drawGlitchCollectionShip(ctx,th,['#071414','#00f0b5','#a5fff0'],2); }},
+  { id:'glitch_entity_x', name:'ENTITY//X', unlock:{type:'special'}, exclusive:true,
+    unlockDesc:'Glitch Collection · ultra-rare limited drop. It noticed you.',
+    draw(ctx,th){ drawGlitchCollectionShip(ctx,th,['#08080c','#f3f3ff','#ff315c'],3); }},
+
+
   
 ];
 
