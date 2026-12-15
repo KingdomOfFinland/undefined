@@ -3223,6 +3223,7 @@ async function loadCloudAchievements(){
   }catch(e){console.warn('could not load cloud achievements',e);}
 }
 function openAchievementsModal(){
+  checkAchievements();
   const wrap=document.getElementById('wrap');
   const old=document.getElementById('achievementsOverlay'); if(old) old.remove();
   const state=getAchievementState(), stats=getStats();
@@ -3251,7 +3252,7 @@ function openAchievementsModal(){
       const desc=document.createElement('div');desc.style.cssText='font-size:11px;color:#a9c5df;margin-top:3px;';desc.textContent=(!done&&a.hidden)?'Hidden achievement':a.desc;
       info.append(name,desc);
       const meta=document.createElement('div');meta.style.cssText='white-space:nowrap;text-align:right;font-size:11px;color:'+(done?'#8fdbff':'#8ca4bc')+';';
-      meta.textContent=done?'UNLOCKED ✓':'+'+a.reward.toLocaleString()+' 🪙';
+      meta.textContent=done?'UNLOCKED ✓':(a.hidden?'HIDDEN':Math.min(value,a.value).toLocaleString()+' / '+a.value.toLocaleString()+' · +'+a.reward.toLocaleString()+' 🪙');
       row.append(info,meta);panel.appendChild(row);
     }
   }
