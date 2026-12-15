@@ -2936,7 +2936,7 @@ const SHIP_SKINS = [
   { id:'viggen', name:'Saab 37 Viggen', unlock:{type:'coins', value:600}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#71828b','#e0e6e9','rgba(120,200,255,0.85)'); } },
   { id:'hornet', name:'F/A-18 Hornet', unlock:{type:'coins', value:750}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#7e8991','#dce3e8','rgba(120,190,255,0.85)'); } },
   { id:'harrier', name:'AV-8B Harrier', unlock:{type:'coins', value:500}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#7c8174','#d7d9c8','rgba(255,170,90,0.85)'); } },
-  { id:'starfighter', name:'F-104 Starfighter', unlock:{type:'coins', value:400}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#9aa1a4','#e7ecee','rgba(255,180,90,0.85)'); } }
+  { id:'starfighter', name:'F-104 Starfighter', unlock:{type:'coins', value:400}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#9aa1a4','#e7ecee','rgba(255,180,90,0.85)'); } },
 
   {
   id: 'candy_cane_jet',
@@ -3012,6 +3012,9 @@ const SHIP_SKINS = [
 },
   
 ];
+
+// Expose the ship skin registry for DevTools inspection and admin tooling.
+window.SHIP_SKINS = SHIP_SKINS;
 
 const BULLET_SKINS = [
   { id:'default', name:'Standard', unlock:{type:'default'}, color:'#8ff' },
