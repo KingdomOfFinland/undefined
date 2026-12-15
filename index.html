@@ -4717,9 +4717,11 @@ function spawnEnemy(type){
     Object.assign(base,{ hp:173, maxHp:173, w:56,h:36, speed:0.55, scoreVal:450,
       fireCd: rand(60,110), shieldHp:346, shieldMax:346, shieldHitTimer:0 });
   } else if(type==='glitch_entity'){
-    // BOSS: Sniper with heat-seeking missile
-    Object.assign(base,{ hp:473, maxHp:473, w:48,h:48, speed:1.8, scoreVal:1500,
-      fireCd: rand(80,140), shieldHp:284, shieldMax:284, shieldHitTimer:0, isBoss:true });
+    // SECRET MYTHIC BOSS: enormous finite shield and hull; never regenerates.
+    Object.assign(base,{ hp:10000000, maxHp:10000000, w:76,h:76, speed:0.65, scoreVal:100000,
+      fireCd: rand(55,85), shieldHp:5318008, shieldMax:5318008, shieldHitTimer:0,
+      noShieldRegen:true, immuneKamikaze:true, isBoss:true, isGlitchBoss:true,
+      summonCd:240, healCd:60, contactDamage:100 });
   } else if(type==='nexus_core'){
     // BOSS: Rapid fire like Bandkanon
     Object.assign(base,{ hp:567, maxHp:567, w:52,h:52, speed:1.2, scoreVal:1500,
@@ -5312,7 +5314,9 @@ function updateEnemies(){
   // spawn logic — interval shrinks as waves climb, so later waves feel denser
   spawnTimer--;
   if(spawnQueue.length && spawnTimer<=0){
-    spawnEnemy(spawnQueue.shift());
+    // 0.00001% roll on each natural spawn event. It can replace that spawn.
+    if(Math.random() < 0.0000001) spawnEnemy('glitch_entity');
+    else spawnEnemy(spawnQueue.shift());
     spawnTimer = Math.max(6, Math.round((40 - Math.floor(wave/8)) / currentDifficulty.spawnRateMult));
   }
  
@@ -5325,7 +5329,7 @@ function updateEnemies(){
     // that resets on every hit (see damageEnemy); only once that timer
     // expires does the shield start refilling, so constant fire is what
     // keeps it from coming back.
-    if(e.shieldMax){
+    if(e.shieldMax && !e.noShieldRegen){
       if(e.shieldHitTimer > 0) e.shieldHitTimer--;
       else if(e.shieldHp < e.shieldMax) e.shieldHp = Math.min(e.shieldMax, e.shieldHp + 0.4);
     }
@@ -5528,28 +5532,40 @@ function updateEnemies(){
     }
     // ===================== BOSSES =====================
     else if(e.type==='glitch_entity'){
-      // Sniper boss: slow drift, precise 2-bullet burst + 1 heat-seeking missile
-      if(e.y<130) e.y += e.speed;
-      e.x += Math.sin(e.phase*0.25)*1.4;
+      // Mythic boss: heavy bursts, mob summons, and a healing aura.
+      if(e.y<145) e.y += e.speed;
+      e.x += Math.sin(e.phase*0.18)*1.1;
       if(empPulseT<=0) e.fireCd--;
       if(e.fireCd<=0){
-        e.fireCd = rand(90,130);
+        e.fireCd = rand(48,72);
         SFX.enemyShoot();
-        const ang = (Math.atan2(player.y-e.y, player.x-e.x) + (isPlayerHidden() ? rand(-0.6,0.6) : 0));
-        // precise sniper burst — 2 bullets, tight spread, fast
-        for(let i=-1;i<=1;i+=2){
-          const spread = i*0.05;
-          enemyBullets.push({x:e.x,y:e.y,vx:Math.cos(ang+spread)*7,vy:Math.sin(ang+spread)*7,w:5,h:5,side:'enemy'});
+        const ang = Math.atan2(player.y-e.y, player.x-e.x);
+        for(let i=-2;i<=2;i++){
+          const a = ang + i*0.12;
+          enemyBullets.push({x:e.x,y:e.y,vx:Math.cos(a)*7.5,vy:Math.sin(a)*7.5,w:8,h:8,side:'enemy',dmg:40});
         }
       }
-      e.missileCd = e.missileCd===undefined ? rand(180,240) : e.missileCd-1;
-      if(e.missileCd<=0){
-        e.missileCd = rand(220,300);
-        SFX.missileLaunch();
-        missiles.push(makeMissile({
-          x:e.x,y:e.y,vx:0,vy:3,side:'enemy',speed:4.5,turn:0.06,life:340,w:5,h:10,
-          spawnGrace:15, heatseeking:true, hp:HEATSEEK_HP  // always heat-seeking
-        }, false));
+      e.summonCd--;
+      if(e.summonCd<=0){
+        e.summonCd = 300;
+        for(let i=0;i<3;i++) spawnEnemy(i===0 ? 'sentinel' : 'fighter');
+        spawnParticles(e.x,e.y,'#ff2bff',30,7,5);
+        SFX.waveStart();
+      }
+      e.healCd--;
+      if(e.healCd<=0){
+        e.healCd = 60;
+        for(const ally of enemies){
+          if(!ally.alive || ally===e || Math.hypot(ally.x-e.x,ally.y-e.y)>230) continue;
+          ally.hp = Math.min(ally.maxHp, ally.hp+Math.max(1,ally.maxHp*0.025));
+          if(ally.shieldMax && !ally.noShieldRegen){
+            ally.shieldHp = Math.min(ally.shieldMax, (ally.shieldHp||0)+Math.max(1,ally.shieldMax*0.025));
+          }
+        }
+      }
+      if(Math.hypot(player.x-e.x,player.y-e.y)<48 && !player.immuneT){
+        if(damagePlayer(40)){ shakeT=Math.max(shakeT,12); SFX.playerHit(); }
+        else SFX.shieldBlock();
       }
     }
     else if(e.type==='nexus_core'){
@@ -5725,7 +5741,7 @@ function addScore(amount){
 // pass-through for them). See the shield regen logic in updateEnemies().
 function damageEnemy(e, amount){
   if(e.shieldHp !== undefined && e.shieldHp > 0){
-    e.shieldHitTimer = 45;
+    if(!e.noShieldRegen) e.shieldHitTimer = 45;
     if(amount >= e.shieldHp){
       e.hp -= (amount - e.shieldHp);
       e.shieldHp = 0;
@@ -5947,7 +5963,7 @@ function updateCollisions(){
   if(player.immuneT>0){
     for(const e of enemies){
       if(!e.alive) continue;
-      if(circleHit(player,e,16,e.w/2)){
+      if(!e.immuneKamikaze && circleHit(player,e,16,e.w/2)){
         e.alive=false; e.hp=0;
         addScore(e.scoreVal);
         explodeEnemy(e);
@@ -6918,6 +6934,36 @@ function renderCorruptionEffects(){
   ctx.restore();
 }
 
+function drawGlitchBossHud(){
+  const boss = enemies.find(e=>e.alive && e.isGlitchBoss);
+  if(!boss) return;
+  const barW = Math.min(W-48, 560), x = (W-barW)/2, y = 42;
+  const hpPct = clamp(boss.hp/boss.maxHp,0,1);
+  const shieldPct = clamp(boss.shieldHp/boss.shieldMax,0,1);
+  ctx.save();
+  ctx.fillStyle = 'rgba(5,0,12,0.88)';
+  ctx.fillRect(x-12,y-22,barW+24,66);
+  ctx.strokeStyle = Math.sin(frame*0.35)>0 ? '#ff2bff' : '#00eaff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x-12,y-22,barW+24,66);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 13px "Courier New", monospace';
+  ctx.fillStyle = Math.sin(frame*0.45)>0 ? '#ff2bff' : '#bafaff';
+  ctx.shadowColor = '#ff2bff'; ctx.shadowBlur = 10;
+  ctx.fillText('⚠ G L I T C H   E N T I T Y ⚠',W/2,y-7);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#250b2d'; ctx.fillRect(x,y+1,barW,10);
+  ctx.fillStyle = '#ff2bff'; ctx.fillRect(x,y+1,barW*hpPct,10);
+  ctx.fillStyle = '#092b3c'; ctx.fillRect(x,y+15,barW,7);
+  ctx.fillStyle = '#00eaff'; ctx.fillRect(x,y+15,barW*shieldPct,7);
+  ctx.font = '10px "Courier New", monospace';
+  ctx.fillStyle = '#ffd8ff';
+  ctx.fillText('HP '+Math.ceil(boss.hp).toLocaleString()+' / 10,000,000',W/2,y+39);
+  ctx.fillStyle = '#9cf7ff';
+  ctx.fillText('SHIELD '+Math.ceil(boss.shieldHp).toLocaleString()+' / 5,318,008  ·  NO REGEN',W/2,y+51);
+  ctx.restore();
+}
+
 function render(){
   ctx.save();
   ctx.scale(renderScale, renderScale);
@@ -6943,6 +6989,7 @@ function render(){
   drawPortals();
   drawLockLine();
   for(const e of enemies) drawEnemy(e);
+  drawGlitchBossHud();
   drawAllies();
   drawBullets();
   drawMissiles();
@@ -7541,6 +7588,7 @@ window.addEventListener('keydown', (e) => {
       console.log('  devEditLb(id, changes) - edit a leaderboard entry, e.g. devEditLb("-Nabc123", {score:500})');
       console.log('  devFlagTrig(id, reason)- manually flag an existing leaderboard entry by id');
       console.log('  devGameEdit(opts)      - edit live game state, e.g. devGameEdit({hp:100, flares:5})');
+      console.log('  devSpawnGlitch()       - spawn the Glitch Entity immediately');
       console.log('  devPushLimited(id, opts) - push a new limited drop, e.g. devPushLimited("drop_the_hawk", { name, desc, price, type, payload, totalStock, durationHours })');
       console.log('  devListLimited()       - list all currently active limited drops');
       console.log('  devPullLimited(id)     - expire a limited drop immediately');
@@ -7715,6 +7763,13 @@ window.devPullLimited = async function(id){
   if(!window.__adminUpdateEntry){ console.warn('Firebase module not loaded yet.'); return; }
   const ok = await window.__adminUpdateEntry('limitedItems', { [id]: { expiresAt: Date.now() - 1 } });
   console.log(ok ? `%c[LIMITED DROP] "${id}" expired immediately.` : `Failed to expire "${id}".`, 'color:#ff6b6b;font-weight:bold;');
+};
+
+window.devSpawnGlitch = function(){
+  if(!devMode){ console.warn('Dev mode not active.'); return; }
+  if(gameMode === 'solar'){ console.warn('The Glitch Entity cannot spawn in Solar Panel Mode.'); return; }
+  spawnEnemy('glitch_entity');
+  console.log('%c⚠ GLITCH ENTITY SPAWNED — GOOD LUCK.', 'color:#ff2bff;font-weight:bold;font-size:14px;');
 };
 
 window.devGameEdit = function(opts){
