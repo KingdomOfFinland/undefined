@@ -2472,7 +2472,7 @@ function drawAircraftTemplate(ctx, th, kind, body, trim, exhaust){
 
 const SHIP_SKINS = [
 
-  { id:'default', name:'F-8 Standard', unlock:{type:'default'}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#526b5a','#8dffad','rgba(60,255,120,0.95)'); }},
+  { id:'default', name:'F-8 Standard', unlock:{type:'default'}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#344f68','#a9eaff','rgba(0,220,255,0.9)'); }},
   { id:'crimson', name:'Crimson Hawk', unlock:{type:'score', value:1000}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'delta','#641f32','#ff7189','rgba(255,45,75,0.95)'); }},
   { id:'ghost', name:'Ghost Protocol', unlock:{type:'score', value:3000}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'canard','#8299aa','#f1fbff','rgba(190,230,255,0.65)'); }},
   { id:'goldrush', name:'Gold Rush', unlock:{type:'score', value:8000}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'variable','#82601c','#ffe28a','rgba(255,205,45,0.95)'); }},
@@ -2481,25 +2481,7 @@ const SHIP_SKINS = [
   { id:'ironwing', name:'Ironwing', unlock:{type:'wave', value:10}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#41494d','#b8c2c7','rgba(160,170,180,0.9)'); }},
   { id:'skyreaper', name:'Sky Reaper', unlock:{type:'wave', value:15}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#171820','#ff3e55','rgba(255,30,50,0.95)'); }},
   { id:'a10', name:'A-10 Warthog', unlock:{type:'coins', value:550}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'wide','#58634c','#b2bd8c','rgba(150,160,120,0.9)'); }},
-  { id:'afterburner', name:'Afterburner', unlock:{type:'coins', value:500}, draw(ctx,th){
-    // green energy ring glowing behind the jet
-    const grad = ctx.createRadialGradient(0,2,2,0,2,22);
-    grad.addColorStop(0, 'rgba(80,255,120,0.55)');
-    grad.addColorStop(0.6, 'rgba(20,180,90,0.28)');
-    grad.addColorStop(1, 'rgba(20,180,90,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(0,2,22,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='rgba(120,255,150,0.6)'; ctx.lineWidth=1.2;
-    ctx.beginPath(); ctx.arc(0,2,20,0,Math.PI*2); ctx.stroke();
-
-    ctx.fillStyle='#d8dde2'; ctx.strokeStyle='#8fffa8'; ctx.lineWidth=1.5;
-    ctx.beginPath();
-    ctx.moveTo(0,-20); ctx.lineTo(10,10); ctx.lineTo(4,8); ctx.lineTo(4,18);
-    ctx.lineTo(-4,18); ctx.lineTo(-4,8); ctx.lineTo(-10,10);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#39ff6a'; ctx.fillRect(-18,2,10,4); ctx.fillRect(8,2,10,4);
-    drawThruster(ctx,th,'rgba(60,255,120,0.9)');
-  }},
+  { id:'afterburner', name:'Afterburner', unlock:{type:'coins', value:500}, draw(ctx,th){ drawAircraftTemplate(ctx,th,'swept','#526b5a','#8dffad','rgba(60,255,120,0.95)'); }},
   { id:'b2', name:'B-2 Spirit', unlock:{type:'wave', value:20}, draw(ctx,th){
     // flying wing silhouette, serrated trailing edge, stealth grey
     ctx.fillStyle='#1a1a1a'; ctx.strokeStyle='#444'; ctx.lineWidth=1.5;
