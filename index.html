@@ -4750,20 +4750,97 @@ let glitchBossMusicActive = false;
 function showGlitchCutscene(){
   if(glitchCutsceneActive) return;
   glitchCutsceneActive = true;
+  glitchBossMusicActive = false;
   MUSIC.setScene('glitch');
+
   const wrap = document.getElementById('wrap');
   if(!wrap){ glitchCutsceneActive=false; return; }
+
+  // Remove any stale overlay left behind by an interrupted/restarted game.
+  const oldOverlay = document.getElementById('glitchCutscene');
+  if(oldOverlay) oldOverlay.remove();
+
   const overlay = document.createElement('div');
   overlay.id = 'glitchCutscene';
-  overlay.style.cssText = 'position:absolute;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(3,0,10,.94);font-family:Courier New,monospace;text-align:center;';
-  overlay.innerHTML = '<div style="width:100%;max-width:520px;border:2px solid #ff2bff;padding:24px;background:#100817;box-shadow:0 0 28px #ff2bff;color:#f7d8ff"><div style="font-size:11px;letter-spacing:5px;color:#00eaff">SIGNAL BREACH // UNKNOWN ENTITY</div><h1 style="font-size:clamp(22px,5vw,38px);color:#ff2bff;text-shadow:0 0 14px #ff2bff;margin:18px 0">⚠ GLITCH ENTITY ⚠</h1><p style="font-size:13px;line-height:1.8">Reality integrity: <b style="color:#ff2bff">CRITICAL</b><br>Unidentified signal has entered the combat zone.<br><br><span style="color:#00eaff">"YOU SHOULD NOT HAVE COME THIS FAR."</span></p><button id="glitchCutsceneSkip" style="margin-top:14px;padding:10px 24px;background:#210d2b;color:#fff;border:1px solid #ff2bff;font-family:inherit;cursor:pointer">ENTER COMBAT »</button></div>';
+  overlay.style.cssText = 'position:absolute;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;overflow:hidden;background:#03000a;font-family:Courier New,monospace;text-align:center;color:#f7d8ff;';
+  overlay.innerHTML = `
+    <style>
+      #glitchCutscene .gc-card{position:relative;width:100%;max-width:560px;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:28px 22px;border:2px solid #ff2bff;background:linear-gradient(145deg,rgba(24,7,35,.98),rgba(4,8,22,.98));box-shadow:0 0 30px rgba(255,43,255,.55),inset 0 0 28px rgba(0,234,255,.08);animation:gc-card-in .7s ease both;}
+      #glitchCutscene .gc-scan{position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,rgba(0,234,255,.24) 4px,transparent 5px);animation:gc-scan .18s steps(2) infinite;}
+      #glitchCutscene .gc-kicker{font-size:11px;letter-spacing:4px;color:#00eaff;margin-bottom:18px;}
+      #glitchCutscene .gc-title{font-size:clamp(25px,6vw,46px);line-height:1.15;color:#ff2bff;text-shadow:3px 0 #00eaff,-3px 0 rgba(255,0,90,.7),0 0 18px #ff2bff;margin:8px 0;animation:gc-flicker .16s steps(2) 5;}
+      #glitchCutscene .gc-message{min-height:58px;font-size:13px;line-height:1.8;color:#e8d9f4;margin:12px 0 20px;white-space:pre-line;}
+      #glitchCutscene .gc-button{position:relative;z-index:2;margin-top:8px;padding:11px 24px;background:#210d2b;color:#fff;border:1px solid #ff2bff;font-family:inherit;font-weight:bold;letter-spacing:1px;cursor:pointer;box-shadow:0 0 12px rgba(255,43,255,.35);}
+      #glitchCutscene .gc-button:hover{background:#391044;box-shadow:0 0 20px rgba(0,234,255,.55);}
+      #glitchCutscene .gc-hidden{visibility:hidden;opacity:0;}
+      #glitchCutscene .gc-flash{position:absolute;inset:0;pointer-events:none;background:#f7d8ff;opacity:0;animation:gc-flash .45s ease-out;}
+      @keyframes gc-card-in{from{opacity:0;transform:scale(.94);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+      @keyframes gc-scan{0%{transform:translateY(-5px)}100%{transform:translateY(5px)}}
+      @keyframes gc-flicker{0%,100%{opacity:1;transform:translateX(0)}25%{opacity:.55;transform:translateX(3px)}50%{opacity:1;transform:translateX(-2px)}75%{opacity:.7;transform:translateX(2px)}}
+      @keyframes gc-flash{0%{opacity:.8}100%{opacity:0}}
+    </style>
+    <div class="gc-card">
+      <div class="gc-scan"></div>
+      <div class="gc-kicker" id="gc-kicker">INCOMING TRANSMISSION</div>
+      <div class="gc-title" id="gc-title">SIGNAL LOST</div>
+      <div class="gc-message" id="gc-message">Establishing connection...</div>
+      <button class="gc-button" id="glitchCutsceneSkip" type="button">SKIP INTRO »</button>
+    </div>
+    <div class="gc-flash" id="gc-flash"></div>`;
+
   wrap.appendChild(overlay);
-  overlay.querySelector('#glitchCutsceneSkip').onclick = () => {
-    SFX.uiClick();
+
+  const kicker = overlay.querySelector('#gc-kicker');
+  const title = overlay.querySelector('#gc-title');
+  const message = overlay.querySelector('#gc-message');
+  const button = overlay.querySelector('#glitchCutsceneSkip');
+  const flash = overlay.querySelector('#gc-flash');
+  const timers = [];
+  let finished = false;
+
+  const enterCombat = () => {
+    if(finished) return;
+    finished = true;
+    timers.forEach(clearTimeout);
     overlay.remove();
     glitchCutsceneActive = false;
     glitchBossMusicActive = true;
   };
+  button.onclick = () => {
+    SFX.uiClick();
+    enterCombat();
+  };
+
+  const stage = (delay, label, headline, copy, doFlash=false) => {
+    timers.push(setTimeout(() => {
+      if(finished || !overlay.isConnected) return;
+      kicker.textContent = label;
+      title.textContent = headline;
+      message.textContent = copy;
+      title.style.animation = 'none';
+      void title.offsetWidth;
+      title.style.animation = 'gc-flicker .16s steps(2) 5';
+      if(doFlash && flash){
+        flash.style.animation = 'none';
+        void flash.offsetWidth;
+        flash.style.animation = 'gc-flash .45s ease-out';
+      }
+    }, delay));
+  };
+
+  // A short, staged reveal instead of the old static "enter combat" popup.
+  stage(0,    'INCOMING TRANSMISSION', 'SIGNAL LOST', 'Establishing connection...', false);
+  stage(1800, 'WARNING // UNKNOWN SOURCE', 'SIGNAL BREACH', 'An unidentified signal has entered the combat zone.', true);
+  stage(3900, 'SCANNING HOSTILE SIGNATURE', 'ENTITY DETECTED', 'Threat classification: UNKNOWN\nHull signature: impossible', true);
+  stage(5900, 'REALITY INTEGRITY: CRITICAL', 'GLITCH ENTITY', '“YOU SHOULD NOT HAVE COME THIS FAR.”', true);
+  timers.push(setTimeout(() => {
+    if(finished || !overlay.isConnected) return;
+    kicker.textContent = 'HOSTILE CONTACT CONFIRMED';
+    message.textContent = 'All systems online. Good luck, pilot.';
+    button.textContent = 'ENTER COMBAT »';
+    button.classList.remove('gc-hidden');
+    title.style.animation = 'gc-flicker .16s steps(2) 5';
+  }, 7900));
 }
 function spawnEnemy(type){
   const isSecretUfo = type==='secret_ufo';
