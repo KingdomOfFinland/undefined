@@ -3372,7 +3372,27 @@ function getAchievementState(){
     return JSON.parse(raw)||{};
   }catch(e){return {};}
 }
-function saveAchievementState(state){ localStorage.setItem(achievementStorageKey(),JSON.stringify(state)); }
+function saveAchievementState(state){
+  // Browser storage can fill up (custom ship images and other game data share
+  // the same quota). Achievement persistence must never interrupt gameplay.
+  const clean = {};
+  for(const a of ACHIEVEMENTS){
+    const record = state && state[a.id];
+    if(record && typeof record === 'object'){
+      clean[a.id] = {
+        unlockedAt: Number(record.unlockedAt) || 0,
+        reward: Number(record.reward) || Number(a.reward) || 0
+      };
+    }
+  }
+  try{
+    localStorage.setItem(achievementStorageKey(),JSON.stringify(clean));
+    return true;
+  }catch(e){
+    console.warn('[UF] Could not save local achievements (storage quota may be full); continuing with cloud saves when signed in.',e);
+    return false;
+  }
+}
 function getAchievementMetric(id,stats){
   if(id==='coins') return getCoins();
   if(id==='ownedSkins') return getOwnedSkins().length;
