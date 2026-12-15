@@ -5220,7 +5220,7 @@ function updatePlayer(){
     }
     if(player.lockTarget){
       const wasReady = player.lockProgress>=40;
-      player.lockProgress = Math.min(player.lockProgress+1, 40);
+      player.lockProgress = player.infinityMode ? 40 : Math.min(player.lockProgress+1, 40);
       if(!wasReady && player.lockProgress%8===0) SFX.lockBeep();
       if(!wasReady && player.lockProgress>=40) SFX.lockReady();
     }
@@ -5247,7 +5247,7 @@ function updatePlayer(){
       }
       if(player.shapeshiftLockTarget){
         const wasReady = player.shapeshiftLockProgress>=40;
-        player.shapeshiftLockProgress = Math.min(player.shapeshiftLockProgress+1, 40);
+        player.shapeshiftLockProgress = player.infinityMode ? 40 : Math.min(player.shapeshiftLockProgress+1, 40);
         if(!wasReady && player.shapeshiftLockProgress%8===0) SFX.lockBeep();
         if(!wasReady && player.shapeshiftLockProgress>=40) SFX.lockReady();
       }
