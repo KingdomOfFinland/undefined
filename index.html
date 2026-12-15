@@ -6273,6 +6273,13 @@ function generateEarthBackground(){
       const ox = cx + rand(-r*0.5,r*0.5), oy = cy + rand(-r*0.5,r*0.5);
       drawWrappedBlob(tctx, ox, oy, r*rand(0.18,0.35), detailColor, 0.55, EARTH_TILE_H);
     }
+    // Christmas snow settles over the land in Earth Mode (never over the ocean).
+    if(isChristmasWindow() && !isDesert){
+      for(let j=0;j<Math.floor(rand(3,7));j++){
+        const sx = cx + rand(-r*0.58,r*0.58), sy = cy + rand(-r*0.58,r*0.58);
+        drawWrappedBlob(tctx, sx, sy, r*rand(0.12,0.25), '#eaf6ff', rand(0.48,0.78), EARTH_TILE_H);
+      }
+    }
     // occasional small lake carved into a land mass
     if(Math.random() < 0.5){
       const lx = cx + rand(-r*0.3,r*0.3), ly = cy + rand(-r*0.3,r*0.3);
@@ -6298,6 +6305,18 @@ function generateEarthBackground(){
           tctx.lineTo(hx, hy - hh/2 - hw*0.55 + wy);
           tctx.lineTo(hx + hw/2 + 1, hy - hh/2 + wy);
           tctx.closePath(); tctx.fill();
+          // a little snow cap on the roof during the Christmas season
+          if(isChristmasWindow()){
+            tctx.fillStyle = '#f4fbff';
+            tctx.beginPath();
+            tctx.moveTo(hx - hw/2 - 1, hy - hh/2 + wy);
+            tctx.lineTo(hx, hy - hh/2 - hw*0.55 + wy);
+            tctx.lineTo(hx + hw/2 + 1, hy - hh/2 + wy);
+            tctx.lineTo(hx + hw/2 - 1, hy - hh/2 + 1 + wy);
+            tctx.lineTo(hx, hy - hh/2 - hw*0.55 + 2 + wy);
+            tctx.lineTo(hx - hw/2 + 1, hy - hh/2 + 1 + wy);
+            tctx.closePath(); tctx.fill();
+          }
           // window
           tctx.fillStyle = 'rgba(255,240,180,0.7)';
           tctx.fillRect(hx - 1.5, hy - 1 + wy, 3, 2.5);
@@ -6328,6 +6347,46 @@ function drawEarthBackground(){
   ctx.drawImage(earthCloudCanvas, 0, cy, W, EARTH_CLOUD_TILE_H);
   // Planetary backgrounds — visible only in their wave ranges
   drawPlanetOverlay();
+}
+
+// Soft, looping snowfall for Earth Mode. Kept separate from terrain generation
+// so flakes animate smoothly without rebuilding the background canvas.
+const EARTH_SNOWFLAKES = Array.from({length:72}, () => ({
+  x: Math.random()*W, y: Math.random()*H,
+  size: 0.7 + Math.random()*2.1, speed: 0.45 + Math.random()*1.25,
+  drift: 0.25 + Math.random()*0.8, phase: Math.random()*Math.PI*2
+}));
+function drawEarthSnow(){
+  if(!isChristmasWindow()) return;
+  ctx.save();
+  for(const flake of EARTH_SNOWFLAKES){
+    const y = (flake.y + frame*flake.speed) % H;
+    const x = flake.x + Math.sin(frame*0.018 + flake.phase)*flake.drift*7;
+    ctx.globalAlpha = 0.42 + Math.sin(frame*0.025 + flake.phase)*0.18;
+    ctx.fillStyle = '#f3fbff';
+    ctx.beginPath(); ctx.arc(x,y,flake.size,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Christmas trim: a restrained string of colored lights along the top edge.
+function drawChristmasOverlay(){
+  if(!isChristmasWindow()) return;
+  ctx.save();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(25,75,48,0.9)';
+  ctx.beginPath(); ctx.moveTo(0,7); ctx.quadraticCurveTo(W*0.5,23,W,7); ctx.stroke();
+  const bulbs = Math.max(8,Math.floor(W/34));
+  const colors = ['#ff4b55','#ffd45a','#5ce68a','#75cfff'];
+  for(let i=0;i<bulbs;i++){
+    const x = (i/(bulbs-1))*W;
+    const y = 7 + Math.sin((i/(bulbs-1))*Math.PI)*16;
+    ctx.fillStyle = colors[i%colors.length];
+    ctx.shadowColor = colors[i%colors.length]; ctx.shadowBlur = 7;
+    ctx.beginPath(); ctx.arc(x,y,2.2 + ((i+Math.floor(frame/18))%3===0?0.7:0),0,Math.PI*2); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  ctx.restore();
 }
 
 // Planet definitions — wave range, name, colors
@@ -6536,6 +6595,25 @@ function updateFireworks(){
 // drops small emoji bursts behind the menu text using absolute-positioned
 // divs + a CSS fade-out, instead of reusing the canvas particle system.
 let menuFireworkInterval = null;
+
+// Seasonal menu snowfall, active only in December.
+let menuSnowInterval = null;
+function startMenuSnow(){
+  if(menuSnowInterval || !isChristmasWindow()) return;
+  menuSnowInterval = setInterval(()=>{
+    const center = document.getElementById('center');
+    if(!center || center.classList.contains('hidden')) return;
+    const flake = document.createElement('div');
+    flake.textContent = Math.random()<0.18 ? '✦' : '❄';
+    flake.style.cssText = `position:absolute; left:${rand(3,97)}%; top:-18px;
+      color:#eaf8ff; font-size:${rand(10,19)}px; opacity:0.85;
+      pointer-events:none; z-index:4; text-shadow:0 0 7px #bdeaff;
+      transition:transform 3.8s linear, opacity 3.8s linear;`;
+    center.appendChild(flake);
+    requestAnimationFrame(()=>{ flake.style.transform = `translateY(${rand(180,420)}px) translateX(${rand(-24,24)}px)`; flake.style.opacity='0'; });
+    setTimeout(()=>flake.remove(),3900);
+  },420);
+}
 function startMenuFireworks(){
   if(menuFireworkInterval || getActiveSeasonTheme() !== 'new-year') return;
   menuFireworkInterval = setInterval(()=>{
@@ -6656,6 +6734,8 @@ function render(){
   drawPlayer();
   drawParticles();
   drawBuffHud();
+  if(earthTheme && gameMode !== 'solar') drawEarthSnow();
+  drawChristmasOverlay();
   renderCorruptionEffects();  // overlay glitch effects on top
   ctx.restore();
 }
@@ -9266,6 +9346,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyDisplaySettings();
   applySeasonalTheme();
   startMenuFireworks();
+  startMenuSnow();
   // Check the server-side (IP-hash) ban before trusting localStorage alone —
   // otherwise clearing site data would be enough to dodge a real ban.
   if(window.__checkIpBanned){
