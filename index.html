@@ -1847,9 +1847,9 @@ function openModeSelectModal(){
   const wrap = document.getElementById('wrap');
   const overlay = document.createElement('div');
   overlay.id = 'modeSelectOverlay';
-  overlay.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,5,10,0.97); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:80; padding:16px;';
+  overlay.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; box-sizing:border-box; background:rgba(0,5,10,0.97); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:80; padding:16px; overflow-y:auto; overscroll-behavior:contain;';
   overlay.innerHTML = `
-    <div style="background:#0a1a22; border:2px solid #145; padding:20px; width:100%; max-width:320px; text-align:center;">
+    <div style="background:#0a1a22; border:2px solid #145; padding:20px; width:100%; max-width:360px; max-height:100%; box-sizing:border-box; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#167 #07131a; text-align:center;">
       <h2 style="font-size:16px; color:#0ff; text-shadow:0 0 8px #0ff; margin:0 0 14px;">SELECT MODE</h2>
       <button id="startBtn" style="width:100%; margin-bottom:10px;">LAUNCH</button>
       <button id="earthModeBtn" style="width:100%; margin-bottom:10px;">🌍 EARTH MODE</button>
