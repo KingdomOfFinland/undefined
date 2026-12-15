@@ -882,6 +882,14 @@
   // clears the queue entry, so there's no overwrite race either way.
   window.__sendDonation = async function(fromName, toName, coins, cash, nuggets){
     try{
+      // Hard client-side guard: each currency in one gift is capped at 1 billion.
+      const MAX_GIFT_AMOUNT = 1000000000;
+      const amounts = [coins, cash, nuggets].map(v => Number(v));
+      if(amounts.some(v => !Number.isSafeInteger(v) || v < 0 || v > MAX_GIFT_AMOUNT) ||
+         amounts.every(v => v === 0)){
+        return { ok:false, reason:'invalidamount' };
+      }
+      [coins, cash, nuggets] = amounts;
       const toKey = normalizeName(toName).toLowerCase();
       if(!toKey) return { ok:false, reason:'empty' };
       const fromKey = normalizeName(fromName || '').toLowerCase();
@@ -9531,10 +9539,11 @@ function openDonateScreen(onDone){
       <div style="font-size:11px; color:#8cf; margin-bottom:10px;">Your balance: 🪙<span id="donFromCoins"></span> 💵<span id="donFromCash"></span> 🐔<span id="donFromNuggets"></span></div>
       <input id="donTarget" placeholder="Recipient callsign" maxlength="12" style="width:100%; box-sizing:border-box; margin-bottom:8px; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
       <div style="display:flex; gap:6px; margin-bottom:8px;">
-        <input id="donCoins" type="number" min="0" value="0" placeholder="🪙" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
-        <input id="donCash" type="number" min="0" value="0" placeholder="💵" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
-        <input id="donNuggets" type="number" min="0" value="0" placeholder="🐔" style="width:34%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donCoins" type="number" min="0" max="1000000000" step="1" value="0" placeholder="🪙 Coins" title="Coins (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donCash" type="number" min="0" max="1000000000" step="1" value="0" placeholder="💵 Cash" title="Cash (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donNuggets" type="number" min="0" max="1000000000" step="1" value="0" placeholder="🐔 Nuggets" title="Nuggets (max 1 billion)" style="width:34%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
       </div>
+      <div style="font-size:9px;color:#789;margin:-3px 0 7px;">up to 1,000,000,000 of each currency per gift</div>
       <div id="donStatus" style="font-size:10px; color:#f88; min-height:14px; margin-bottom:8px;"></div>
       <div style="display:flex; gap:8px; justify-content:center;">
         <button id="donSendBtn">SEND</button>
@@ -9560,9 +9569,12 @@ function openDonateScreen(onDone){
 
   overlay.querySelector('#donSendBtn').onclick = async () => {
     const targetRaw = overlay.querySelector('#donTarget').value.trim();
-    const coins = Math.max(0, parseInt(overlay.querySelector('#donCoins').value, 10) || 0);
-    const cash = Math.max(0, parseInt(overlay.querySelector('#donCash').value, 10) || 0);
-    const nuggets = Math.max(0, parseInt(overlay.querySelector('#donNuggets').value, 10) || 0);
+    const rawAmounts = ['#donCoins','#donCash','#donNuggets'].map(sel => {
+      const raw = overlay.querySelector(sel).value.trim();
+      return raw === '' ? 0 : Number(raw);
+    });
+    const [coins,cash,nuggets] = rawAmounts;
+    const maxGiftAmount = 1000000000;
 
     if(!currentUser){
       statusEl.style.color = '#8cf'; statusEl.textContent = 'You need an account to donate...';
@@ -9574,6 +9586,10 @@ function openDonateScreen(onDone){
     if(!myName){ statusEl.textContent = 'Set a callsign first.'; return; }
     if(!targetRaw){ statusEl.textContent = 'Enter a recipient callsign.'; return; }
     if(targetRaw.toLowerCase() === myName.toLowerCase()){ statusEl.textContent = "You can't donate to yourself."; return; }
+    if(rawAmounts.some(v => !Number.isSafeInteger(v) || v < 0 || v > maxGiftAmount)){
+      statusEl.textContent = 'Each currency must be a whole number from 0 to 1,000,000,000.';
+      return;
+    }
     if(coins===0 && cash===0 && nuggets===0){ statusEl.textContent = 'Enter an amount to send.'; return; }
     if(coins > getCoins() || cash > getCash() || nuggets > getNuggets()){ statusEl.textContent = "You don't have that much to give."; return; }
     if(!window.__sendDonation){ statusEl.textContent = 'Donations unavailable right now.'; return; }
