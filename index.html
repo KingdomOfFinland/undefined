@@ -4767,6 +4767,11 @@ function spawnEnemy(type){
       shieldHp:727, shieldMax:727, shieldHitTimer:0, pinCd: rand(60,100),
       pinMissileCd: rand(180,260), isBoss:true });
   }
+  // Give the Glitch Entity a deliberate entrance: centered and fully on-screen.
+  if(base.isGlitchBoss){
+    base.x = W / 2;
+    base.y = 90;
+  }
   // Difficulty scaling applies to ordinary enemies, not the Glitch Entity's fixed mythic stats.
   if(!base.isGlitchBoss && currentDifficulty.hpMult !== 1){
     base.hp = Math.round(base.hp * currentDifficulty.hpMult);
