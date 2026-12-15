@@ -4770,6 +4770,12 @@ function showGlitchCutscene(){
       #glitchCutscene .gc-kicker{font-size:11px;letter-spacing:4px;color:#00eaff;margin-bottom:18px;}
       #glitchCutscene .gc-title{font-size:clamp(25px,6vw,46px);line-height:1.15;color:#ff2bff;text-shadow:3px 0 #00eaff,-3px 0 rgba(255,0,90,.7),0 0 18px #ff2bff;margin:8px 0;animation:gc-flicker .16s steps(2) 5;}
       #glitchCutscene .gc-message{min-height:58px;font-size:13px;line-height:1.8;color:#e8d9f4;margin:12px 0 20px;white-space:pre-line;}
+      #glitchCutscene .gc-portraits{display:flex;align-items:flex-start;justify-content:center;gap:26px;width:100%;margin:2px 0 12px;}
+      #glitchCutscene .gc-portrait{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:88px;}
+      #glitchCutscene .gc-portrait canvas{width:88px;height:88px;max-width:22vw;border:1px solid rgba(0,234,255,.55);background:rgba(0,0,0,.32);box-shadow:0 0 14px rgba(0,234,255,.12);}
+      #glitchCutscene .gc-portrait.entity canvas{border-color:rgba(255,43,255,.75);box-shadow:0 0 16px rgba(255,43,255,.22);}
+      #glitchCutscene .gc-portrait span{font-size:9px;letter-spacing:1px;color:#00eaff;max-width:120px;overflow-wrap:anywhere;}
+      #glitchCutscene .gc-portrait.entity span{color:#ff70ff;}
       #glitchCutscene .gc-button{position:relative;z-index:2;margin-top:8px;padding:11px 24px;background:#210d2b;color:#fff;border:1px solid #ff2bff;font-family:inherit;font-weight:bold;letter-spacing:1px;cursor:pointer;box-shadow:0 0 12px rgba(255,43,255,.35);}
       #glitchCutscene .gc-button:hover{background:#391044;box-shadow:0 0 20px rgba(0,234,255,.55);}
       #glitchCutscene .gc-hidden{visibility:hidden;opacity:0;}
@@ -4783,6 +4789,16 @@ function showGlitchCutscene(){
       <div class="gc-scan"></div>
       <div class="gc-kicker" id="gc-kicker">INCOMING TRANSMISSION</div>
       <div class="gc-title" id="gc-title">SIGNAL LOST</div>
+      <div class="gc-portraits">
+        <div class="gc-portrait">
+          <canvas id="gc-player-ship" width="120" height="120"></canvas>
+          <span id="gc-player-ship-name">PLAYER SHIP</span>
+        </div>
+        <div class="gc-portrait entity">
+          <canvas id="gc-glitch-entity" width="120" height="120"></canvas>
+          <span>GLITCH ENTITY</span>
+        </div>
+      </div>
       <div class="gc-message" id="gc-message">Establishing connection...</div>
       <button class="gc-button" id="glitchCutsceneSkip" type="button">SKIP INTRO »</button>
     </div>
@@ -4797,6 +4813,34 @@ function showGlitchCutscene(){
   const flash = overlay.querySelector('#gc-flash');
   const timers = [];
   let finished = false;
+
+  // Render portraits from the actual equipped ship and the real boss skin.
+  const shipCanvas = overlay.querySelector('#gc-player-ship');
+  const shipCtx = shipCanvas.getContext('2d');
+  const shipNameEl = overlay.querySelector('#gc-player-ship-name');
+  shipCtx.translate(60, 60);
+  shipCtx.scale(1.65, 1.65);
+  if(customShipImgEl && customShipImgEl.complete && customShipImgEl.naturalWidth){
+    const scale = Math.min(44/customShipImgEl.naturalWidth, 44/customShipImgEl.naturalHeight);
+    shipCtx.drawImage(customShipImgEl, -customShipImgEl.naturalWidth*scale/2, -customShipImgEl.naturalHeight*scale/2, customShipImgEl.naturalWidth*scale, customShipImgEl.naturalHeight*scale);
+    drawThruster(shipCtx, false);
+    shipNameEl.textContent = 'CUSTOM SHIP';
+  } else {
+    const equippedShipId = getEquippedSkins().ship;
+    const shipSkin = getSkinById(SHIP_SKINS, equippedShipId);
+    shipNameEl.textContent = shipSkin.name || 'PLAYER SHIP';
+    try { shipSkin.draw(shipCtx, false); }
+    catch(err){ getSkinById(SHIP_SKINS, 'default').draw(shipCtx, false); }
+  }
+
+  const entityCanvas = overlay.querySelector('#gc-glitch-entity');
+  const entityCtx = entityCanvas.getContext('2d');
+  entityCtx.translate(60, 60);
+  entityCtx.scale(1.15, 1.15);
+  const glitchSkin = ENEMY_SKINS.glitch_entity && ENEMY_SKINS.glitch_entity[0];
+  if(glitchSkin){
+    glitchSkin.draw(entityCtx, {x:0,y:0,w:76,h:76,hp:10000000,maxHp:10000000,phase:0,shieldHp:5318008,shieldMax:5318008});
+  }
 
   const enterCombat = () => {
     if(finished) return;
