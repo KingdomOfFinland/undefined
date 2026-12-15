@@ -5247,6 +5247,17 @@ function updateMissiles(){
       m.vx = Math.cos(newAngle)*m.speed;
       m.vy = Math.sin(newAngle)*m.speed;
     } else {
+      // Player missiles automatically acquire another living enemy if their
+      // original target is destroyed or otherwise becomes invalid.
+      if(!m.target || !m.target.alive){
+        let nextTarget=null, nextDistance=Infinity;
+        for(const candidate of enemies){
+          if(!candidate.alive) continue;
+          const d=Math.hypot(candidate.x-m.x,candidate.y-m.y);
+          if(d<nextDistance){ nextDistance=d; nextTarget=candidate; }
+        }
+        m.target=nextTarget;
+      }
       if(m.target && m.target.alive){
         const dx = m.target.x-m.x, dy = m.target.y-m.y;
         const targetAngle = Math.atan2(dy,dx);
