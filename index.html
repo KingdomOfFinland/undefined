@@ -1806,7 +1806,7 @@ function wireSettingsButtons(){
     const owned = localStorage.getItem('uf_infinity_unlocked') === '1';
     const enabled = localStorage.getItem('uf_infinity_enabled') === '1';
     if(infinityBtn) infinityBtn.textContent = owned ? ('∞ Infinity Drop: '+(enabled?'ON':'OFF')) : '∞ Unlock Infinity — 100,000,000 coins';
-    if(infinityStatus) infinityStatus.textContent = owned ? 'Permanently unlocked. Toggle the ultra-rare drop.' : 'One-time unlock: 100,000,000 in-game coins. No real money.';
+    if(infinityStatus) infinityStatus.textContent = owned ? 'Press G to toggle Infinity Mode (god mode). Toggle the ultra-rare drop below.' : 'One-time unlock: 100,000,000 in-game coins. No real money.';
   }
   if(infinityBtn) infinityBtn.onclick = () => {
     SFX.uiClick();
