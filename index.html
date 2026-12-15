@@ -1790,6 +1790,27 @@ function wireSettingsButtons(){
     };
   }
   updateGlitchBtnLabel();
+  const infinityBtn = document.getElementById('infinityToggleBtn');
+  const infinityStatus = document.getElementById('infinityStatus');
+  function refreshInfinitySetting(){
+    const owned = localStorage.getItem('uf_infinity_unlocked') === '1';
+    const enabled = localStorage.getItem('uf_infinity_enabled') === '1';
+    if(infinityBtn) infinityBtn.textContent = owned ? ('∞ Infinity Drop: '+(enabled?'ON':'OFF')) : '∞ Unlock Infinity — 100,000,000 coins';
+    if(infinityStatus) infinityStatus.textContent = owned ? 'Permanently unlocked. Toggle the ultra-rare drop.' : 'One-time unlock: 100,000,000 in-game coins. No real money.';
+  }
+  if(infinityBtn) infinityBtn.onclick = () => {
+    SFX.uiClick();
+    const owned = localStorage.getItem('uf_infinity_unlocked') === '1';
+    if(!owned){
+      if(!spendCoins(100000000)){ if(infinityStatus) infinityStatus.textContent='Not enough coins. You need 100,000,000.'; return; }
+      localStorage.setItem('uf_infinity_unlocked','1');
+      localStorage.setItem('uf_infinity_enabled','1');
+    } else {
+      localStorage.setItem('uf_infinity_enabled', localStorage.getItem('uf_infinity_enabled') === '1' ? '0' : '1');
+    }
+    refreshInfinitySetting();
+  };
+  refreshInfinitySetting();
   const weatherSearchInput = document.getElementById('weatherSearchInput');
   const weatherSearchBtn = document.getElementById('weatherSearchBtn');
   const weatherResults = document.getElementById('weatherResults');
@@ -1869,9 +1890,9 @@ function openSettingsModal(){
   const wrap = document.getElementById('wrap');
   const overlay = document.createElement('div');
   overlay.id = 'settingsOverlay';
-  overlay.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,5,10,0.97); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:80; padding:16px;';
+  overlay.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; box-sizing:border-box; background:rgba(0,5,10,0.97); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:80; padding:16px; overflow-y:auto; overscroll-behavior:contain;';
   overlay.innerHTML = `
-    <div style="background:#0a1a22; border:2px solid #145; padding:20px; width:100%; max-width:320px; text-align:center;">
+    <div style="background:#0a1a22; border:2px solid #145; padding:20px; width:100%; max-width:360px; max-height:100%; box-sizing:border-box; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#167 #07131a; text-align:center;">
       <h2 style="font-size:16px; color:#0ff; text-shadow:0 0 8px #0ff; margin:0 0 14px;">SETTINGS</h2>
       <button id="touchToggleBtn" style="width:100%; margin-bottom:10px;">📱 Touch Controls: AUTO</button>
       <button id="btnSizeBtn" style="width:100%; margin-bottom:10px;">🔘 Button Size: NORMAL</button>
@@ -1879,6 +1900,8 @@ function openSettingsModal(){
       <button id="displayModeBtn" style="width:100%; margin-bottom:10px;">🖼 Display: FIT (bars)</button>
       <button id="difficultyBtn" style="width:100%; margin-bottom:10px;">⚔ Difficulty: NORMAL</button>
       <button id="glitchToggleBtn" style="width:100%; margin-bottom:6px;">🌀 Glitch Effects: ON</button>
+      <button id="infinityToggleBtn" style="width:100%; margin-bottom:6px;">∞ Unlock Infinity — 100,000,000 coins</button>
+      <div id="infinityStatus" style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">One-time unlock. No real money.</div>
       <div style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">Turns off screen-inversion/flicker visuals from high-corruption waves. Recommended if you're sensitive to flashing effects.</div>
       <button id="openKeybindsBtn" style="width:100%; margin-bottom:10px;">🎹 Key Bindings</button>
       <div style="border-top:1px solid #145; margin:4px 0 10px; padding-top:10px; text-align:left;">
@@ -3926,7 +3949,7 @@ const player = {
   cloakT:0, cloakAbilityCd:0,
   gravityWellT:0, gravityWellAbilityCd:0, gravityWellX:0, gravityWellY:0,
   corruptionPurgeT:0, corruptionPurgeAbilityCd:0,
-  immuneT:0, immuneAbilityCd:0,
+  immuneT:0, immuneAbilityCd:0, infinityT:0, infinityAmmo:false,
   // ---- Shapeshift (key 9): lock+release like the main missile, but its
   // own separate lock so it doesn't fight over player.lockTarget. Killing
   // the locked enemy with this missile turns the player into that enemy
@@ -3947,7 +3970,7 @@ const AFTERBURNER_MIN_TO_ACTIVATE = 8; // can't re-engage on fumes — avoids fl
 const DISTANCE_PER_SPEED_UNIT = 0.12; // tuning knob for how fast the DISTANCE stat climbs
  
 function damagePlayer(amount){
-  if(player.immuneT>0) return false;
+  if(player.immuneT>0 || player.infinityT>0) return false;
   if(player.shieldT>0) return false;
   player.hp -= amount * currentDifficulty.dmgMult;
   return true;
@@ -4439,6 +4462,7 @@ const POWERUP_TYPES = [
   { id:'commsjam',     weight:15, color:'#b388ff', glyph:'J', label:'COMMS JAM' },
   { id:'backup',       weight:0.1, color:'#4ecdc4', glyph:'B', label:'BACKUP' },
   { id:'firerate',     weight:13, color:'#ff6b3d', glyph:'>', label:'FIRE RATE+' },
+  { id:'infinity',     weight:0, color:'#ffffff', glyph:'∞', label:'INFINITY' },
   { id:'widerange',    weight:13, color:'#3dffb3', glyph:'W', label:'WIDE RANGE' }
 ];
  
@@ -4474,6 +4498,12 @@ function pickPowerupType(){
  
 // Only rolled from kills the player actually scored (see addScore call sites).
 function maybeDropPowerup(e){
+  if(localStorage.getItem('uf_infinity_unlocked') === '1' &&
+     localStorage.getItem('uf_infinity_enabled') === '1' &&
+     Math.random() < 0.0000001){
+    powerups.push({x:e.x,y:e.y,vy:1.3,type:'infinity',life:900,phase:rand(0,Math.PI*2)});
+    return;
+  }
   const chance = e.scoreVal>=250 ? 0.4 : 0.18;
   if(Math.random() < chance){
     powerups.push({ x:e.x, y:e.y, vy:1.3, type: pickPowerupType(), life:600, phase: rand(0,Math.PI*2) });
@@ -4527,6 +4557,7 @@ function applyPowerup(type){
       break;
     case 'widerange': player.wideRangeT = 480; break;
     case 'firerate': player.fireRateT = 480; break;
+    case 'infinity': player.infinityT = 1200; player.immuneT = Math.max(player.immuneT,1200); player.infinityAmmo = true; break;
   }
 }
  
@@ -4549,7 +4580,7 @@ function updatePowerups(){
       applyPowerup(p.type);
       return false;
     }
-    if(ALLY_USABLE_POWERUPS.includes(p.type)){
+    if(p.type !== 'infinity' && ALLY_USABLE_POWERUPS.includes(p.type)){
       for(const a of allies){
         if(!a.alive) continue;
         if(circleHit(p,a,13,15)){
@@ -4588,6 +4619,7 @@ function updatePowerupTimers(){
   if(player.corruptionPurgeT>0) player.corruptionPurgeT--;
   if(player.corruptionPurgeAbilityCd>0) player.corruptionPurgeAbilityCd--;
   if(player.immuneT>0) player.immuneT--;
+  if(player.infinityT>0){ player.infinityT--; if(player.infinityT<=0) player.infinityAmmo=false; }
   if(player.immuneAbilityCd>0) player.immuneAbilityCd--;
   if(player.shapeshiftT>0){
     player.shapeshiftT--;
@@ -4633,6 +4665,7 @@ const BUFF_LABELS = {
   gravitywell:  ['GRAVITY WELL', '#b388ff'],
   corruptpurge: ['CORRUPTION PURGED', '#5cff8a'],
   immune:       ['IMMUNE — KAMIKAZE x4', '#fffb5c'],
+  infinity:     ['∞ INFINITY', '#ffffff'],
   shapeshift:   ['SHAPESHIFT', '#ff8ad8']
 };
 function drawBuffHud(){
@@ -4651,6 +4684,7 @@ function drawBuffHud(){
   if(player.gravityWellT>0) active.push(['gravitywell', player.gravityWellT]);
   if(player.corruptionPurgeT>0) active.push(['corruptpurge', player.corruptionPurgeT]);
   if(player.immuneT>0) active.push(['immune', player.immuneT]);
+  if(player.infinityT>0) active.push(['infinity', player.infinityT]);
   if(player.shapeshiftT>0) active.push(['shapeshift', player.shapeshiftT]);
   if(!active.length) return;
   ctx.save();
@@ -4674,7 +4708,7 @@ function drawBuffHud(){
  
 function drawPowerups(){
   for(const p of powerups){
-    const info = POWERUP_TYPES.find(t=>t.id===p.type);
+    const info = POWERUP_TYPES.find(t=>t.id===p.type) || {color:'#fff',glyph:'∞'};
     const bob = Math.sin(p.phase + frame*0.08)*4;
     ctx.save();
     ctx.translate(p.x, p.y+bob);
@@ -7287,7 +7321,7 @@ async function resetGame(theme){
   player.cloakT=0; player.cloakAbilityCd=0;
   player.gravityWellT=0; player.gravityWellAbilityCd=0;
   player.corruptionPurgeT=0; player.corruptionPurgeAbilityCd=0;
-  player.immuneT=0; player.immuneAbilityCd=0;
+  player.immuneT=0; player.immuneAbilityCd=0; player.infinityT=0; player.infinityAmmo=false;
   player.shapeshiftLockTarget=null; player.shapeshiftLockProgress=0;
   player.shapeshiftAbilityCd=0; player.shapeshiftT=0; player.shapeshiftType=null;
   empPulseT=0;
