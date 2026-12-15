@@ -1312,7 +1312,7 @@ const MUSIC = (() => {
     o.start(time); o.stop(time+dur+0.1);
   }
 
-  function bpmFor(){ return Math.round((scene==='menu' ? 96 : 128) * intensity); }
+  function bpmFor(){ return Math.round((scene==='menu' ? 96 : scene==='glitch' ? 148 : 128) * intensity); }
 
   function scheduler(){
     const a = ctx();
@@ -1321,7 +1321,15 @@ const MUSIC = (() => {
     while(nextStepTime < a.currentTime + 0.15){
       const i = stepIdx % 16;
       const bassIdx = BASS_PATTERN[i];
-      if(bassIdx >= 0) playNote('triangle', SCALE_BASS[bassIdx], nextStepTime, stepDur*0.9, 0.55);
+      if(scene === 'glitch'){
+        const roots = [55,55,65.41,58.27,55,73.42,65.41,51.91];
+        if(i%2===0) playNote('sawtooth',roots[(Math.floor(i/2)+bar)%roots.length],nextStepTime,stepDur*1.7,0.42);
+        if(i===0||i===6||i===10||i===14) playNote('square',[110,116.54,103.83,123.47][(bar+i)%4],nextStepTime,stepDur*0.55,0.19);
+        if(i%4===2) playNote('triangle',38.89,nextStepTime,stepDur*0.35,0.5);
+        if(i%4===0) playNote('square',[311.13,329.63,233.08,277.18][(i/4+bar)%4],nextStepTime,stepDur*0.45,0.12);
+      } else {
+        if(bassIdx >= 0) playNote('triangle', SCALE_BASS[bassIdx], nextStepTime, stepDur*0.9, 0.55);
+      }
       if(scene === 'game'){
         // root+fifth pad, once per bar — adds some body under the lead/bass
         if(i === 0) playPad(SCALE_LEAD[0], nextStepTime, stepDur*16*0.95, 0.06);
@@ -4557,7 +4565,7 @@ function applyPowerup(type){
       break;
     case 'widerange': player.wideRangeT = 480; break;
     case 'firerate': player.fireRateT = 480; break;
-    case 'infinity': player.infinityT = 1200; player.immuneT = Math.max(player.immuneT,1200); player.infinityAmmo = true; break;
+    case 'infinity': player.infinityT = 1200; player.immuneT = Math.max(player.immuneT,1200); player.infinityAmmo = true; player.rapidFireT = 1200; player.spreadT = 1200; player.fireRateT = 1200; break;
   }
 }
  
@@ -4725,6 +4733,26 @@ function drawPowerups(){
 }
  
 // ---------- Enemy factory ----------
+let glitchCutsceneActive = false;
+let glitchBossMusicActive = false;
+function showGlitchCutscene(){
+  if(glitchCutsceneActive) return;
+  glitchCutsceneActive = true;
+  MUSIC.setScene('glitch');
+  const wrap = document.getElementById('wrap');
+  if(!wrap){ glitchCutsceneActive=false; return; }
+  const overlay = document.createElement('div');
+  overlay.id = 'glitchCutscene';
+  overlay.style.cssText = 'position:absolute;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(3,0,10,.94);font-family:Courier New,monospace;text-align:center;';
+  overlay.innerHTML = '<div style="width:100%;max-width:520px;border:2px solid #ff2bff;padding:24px;background:#100817;box-shadow:0 0 28px #ff2bff;color:#f7d8ff"><div style="font-size:11px;letter-spacing:5px;color:#00eaff">SIGNAL BREACH // UNKNOWN ENTITY</div><h1 style="font-size:clamp(22px,5vw,38px);color:#ff2bff;text-shadow:0 0 14px #ff2bff;margin:18px 0">⚠ GLITCH ENTITY ⚠</h1><p style="font-size:13px;line-height:1.8">Reality integrity: <b style="color:#ff2bff">CRITICAL</b><br>Unidentified signal has entered the combat zone.<br><br><span style="color:#00eaff">"YOU SHOULD NOT HAVE COME THIS FAR."</span></p><button id="glitchCutsceneSkip" style="margin-top:14px;padding:10px 24px;background:#210d2b;color:#fff;border:1px solid #ff2bff;font-family:inherit;cursor:pointer">ENTER COMBAT »</button></div>';
+  wrap.appendChild(overlay);
+  overlay.querySelector('#glitchCutsceneSkip').onclick = () => {
+    SFX.uiClick();
+    overlay.remove();
+    glitchCutsceneActive = false;
+    glitchBossMusicActive = true;
+  };
+}
 function spawnEnemy(type){
   const isSecretUfo = type==='secret_ufo';
   const base = { type: isSecretUfo ? 'ufo' : type, x: rand(60,W-60), y: -50, hp:1, maxHp:1, alive:true,
@@ -4816,6 +4844,7 @@ function spawnEnemy(type){
     }
   }
   enemies.push(base);
+  if(base.isGlitchBoss) showGlitchCutscene();
 }
  
 function waveComposition(w){
@@ -7115,6 +7144,8 @@ async function loadLeaderboard(){
  
 function gameOver(){
   running = false;
+  glitchCutsceneActive = false; glitchBossMusicActive = false;
+  const oldGlitchCutscene = document.getElementById('glitchCutscene'); if(oldGlitchCutscene) oldGlitchCutscene.remove();
   SFX.gameOver();
   MUSIC.setIntensity(1);
   MUSIC.setScene('menu');
@@ -7215,6 +7246,7 @@ function gameOver(){
  
 function tick(){
   frame++;
+  if(glitchCutsceneActive) return;
   if(frame % 600 === 0) syncCurrencyToServer(); // stay "live" during long runs too
  
   if(gameMode === 'solar'){ tickSolar(); return; }
@@ -7233,6 +7265,10 @@ function tick(){
   updateFlares();
   updateBombs();
   updateEnemies();
+  if(glitchBossMusicActive && !enemies.some(e=>e.alive && e.isGlitchBoss)){
+    glitchBossMusicActive = false;
+    MUSIC.setScene('game');
+  }
   updateAllies();
   updateGasClouds();
   updatePlayerFire();
@@ -7306,6 +7342,8 @@ async function resetGame(theme){
   MUSIC.setScene('game');
   score=0; wave=1;
   secretUfoRewardClaimed = false;
+  glitchCutsceneActive = false; glitchBossMusicActive = false;
+  const oldGlitchCutscene = document.getElementById('glitchCutscene'); if(oldGlitchCutscene) oldGlitchCutscene.remove();
   dyingTimer = 0;
   scoreLog = []; cheatFlagged = false; cheatReason = ''; killsThisRun = 0; cheatDetectedThisRun = false;
   player.maxHp = Math.round(PLAYER_BASE_HP * (1 + getUpgradeBonus('upg_hp') + getPerkBonus('hp')));
