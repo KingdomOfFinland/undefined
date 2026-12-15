@@ -5032,11 +5032,16 @@ function startWave(w){
   }
   // DIMENSION PORTAL: every 25 waves, but only within the New Year window
   maybeSpawnPortal(w);
-  SFX.waveStart();
-  const el = document.getElementById('wavecall');
-  el.textContent = w === 10 ? '⚠ CLASSIFIED CONTACT — THE HOLLOW ONE' : secretUfoEncounter ? '⚠ UNKNOWN CONTACT — UFO SIGNATURE' : `WAVE ${w} INCOMING`;
-  el.style.opacity = 1;
-  setTimeout(()=>{ el.style.opacity = 0; }, 1600);
+  // Keep the HUD counter updating every wave, but only announce milestones.
+  // Special contact alerts still get announced immediately.
+  const announceWave = (w === 1 || w % 10 === 0 || secretUfoEncounter);
+  if(announceWave){
+    SFX.waveStart();
+    const el = document.getElementById('wavecall');
+    el.textContent = w === 10 ? '⚠ CLASSIFIED CONTACT — THE HOLLOW ONE' : secretUfoEncounter ? '⚠ UNKNOWN CONTACT — UFO SIGNATURE' : `WAVE ${w} INCOMING`;
+    el.style.opacity = 1;
+    setTimeout(()=>{ el.style.opacity = 0; }, 1600);
+  }
 }
  
 // ---------- Input actions ----------
