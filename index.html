@@ -3159,16 +3159,21 @@ const ACHIEVEMENTS = [
   {id:'marathon',name:'Marathon Session',desc:'Complete 30 runs.',metric:'totalRuns',value:30,category:'Flight',reward:1200},
   {id:'overkill',name:'Overkill Is Underrated',desc:'Destroy 2,500 enemies.',metric:'totalKills',value:2500,category:'Combat',reward:3000},
   {id:'boss_hunter',name:'Big Game Hunter',desc:'Reach wave 100. Whatever lives there, good luck.',metric:'bestWave',value:100,category:'Combat',reward:1000},
-  {id:'wave_69_alt',name:'Nice Nice',desc:'Reach wave 69. Yes, again.',metric:'bestWave',value:69,category:'???',reward:690,hidden:true},
   {id:'score_500k',name:'Numbers Go Up',desc:'Reach 500,000 points in a run.',metric:'bestScore',value:500000,category:'Combat',reward:5000},
   {id:'distance_500',name:'Road Trip',desc:'Fly 500 km in total.',metric:'totalDistance',value:500000,category:'Flight',reward:2500},
   {id:'wave_750',name:'No, Seriously',desc:'Reach wave 750.',metric:'bestWave',value:750,category:'Survival',reward:8000},
-  {id:'wave_69_secret',name:'NICE.',desc:'wave 69. nice.',metric:'bestWave',value:69,category:'???',reward:690,hidden:true}
 ];
-function getAchievementState(){
-  try{return JSON.parse(localStorage.getItem('uf_achievements')||'{}')||{};}catch(e){return {};}
+function achievementStorageKey(){
+  return 'uf_achievements_' + (window.__currentUid || 'guest');
 }
-function saveAchievementState(state){ localStorage.setItem('uf_achievements',JSON.stringify(state)); }
+function getAchievementState(){
+  try{
+    const key=achievementStorageKey();
+    const raw=localStorage.getItem(key) || (!window.__currentUid ? localStorage.getItem('uf_achievements') : null) || '{}';
+    return JSON.parse(raw)||{};
+  }catch(e){return {};}
+}
+function saveAchievementState(state){ localStorage.setItem(achievementStorageKey(),JSON.stringify(state)); }
 function getAchievementMetric(id,stats){
   if(id==='coins') return getCoins();
   if(id==='ownedSkins') return getOwnedSkins().length;
@@ -7028,6 +7033,9 @@ function checkWaveEnd(){
     // feel more worthwhile to push through, on top of per-kill coins.
     addCoins(10 + wave*2);
     wave++;
+    const liveAchievementStats=getStats();
+    liveAchievementStats.bestWave=Math.max(liveAchievementStats.bestWave||0,wave);
+    saveStats(liveAchievementStats);
     checkAchievements();
     startWave(wave);
   }
