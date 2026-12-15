@@ -4833,14 +4833,22 @@ function showGlitchCutscene(){
   stage(1800, 'WARNING // UNKNOWN SOURCE', 'SIGNAL BREACH', 'An unidentified signal has entered the combat zone.', true);
   stage(3900, 'SCANNING HOSTILE SIGNATURE', 'ENTITY DETECTED', 'Threat classification: UNKNOWN\nHull signature: impossible', true);
   stage(5900, 'REALITY INTEGRITY: CRITICAL', 'GLITCH ENTITY', '“YOU SHOULD NOT HAVE COME THIS FAR.”', true);
+
+  // Brief radio exchange between the pilot and the unknown entity.
+  stage(7600, 'PILOT // OPEN CHANNEL', 'PLAYER', '“Why are you here?”', false);
+  stage(9400, 'UNKNOWN ENTITY // RESPONSE', 'GLITCH ENTITY', '“I WAS NEVER GONE.”', true);
+  stage(11100, 'PILOT // OPEN CHANNEL', 'PLAYER', '“What do you want?”', false);
+  stage(12800, 'UNKNOWN ENTITY // RESPONSE', 'GLITCH ENTITY', '“TO TAKE BACK WHAT IS MINE.”', true);
+
   timers.push(setTimeout(() => {
     if(finished || !overlay.isConnected) return;
     kicker.textContent = 'HOSTILE CONTACT CONFIRMED';
+    title.textContent = 'ENGAGE';
     message.textContent = 'All systems online. Good luck, pilot.';
     button.textContent = 'ENTER COMBAT »';
     button.classList.remove('gc-hidden');
     title.style.animation = 'gc-flicker .16s steps(2) 5';
-  }, 7900));
+  }, 14600));
 }
 function spawnEnemy(type){
   const isSecretUfo = type==='secret_ufo';
