@@ -1036,6 +1036,7 @@
     </p>
     <button id="playBtn">▶ PLAY</button>
     <button id="skinsBtnStart">SKINS</button>
+    <button id="achievementsBtn">🏆 ACHIEVEMENTS</button>
     <button id="dailyBtn">🎁 DAILY</button>
     <button id="settingsBtn">⚙ SETTINGS</button>
     <div id="authBar">
@@ -3103,16 +3104,157 @@ function getStats(){
 function saveStats(stats){
   localStorage.setItem('uf_stats', JSON.stringify(stats));
 }
-function updateStats({finalScore, finalWave, killsThisRun}){
+function updateStats({finalScore, finalWave, killsThisRun, finalDistance=0}){
   const stats = getStats();
   const prevBestWave = stats.bestWave;
   stats.bestScore = Math.max(stats.bestScore, finalScore||0);
   stats.bestWave = Math.max(stats.bestWave, finalWave||0);
   stats.totalKills = (stats.totalKills||0) + (killsThisRun||0);
+  stats.totalDistance = (stats.totalDistance||0) + Math.max(0, finalDistance||0);
+  stats.totalRuns = (stats.totalRuns||0) + 1;
   saveStats(stats);
   checkWaveMilestoneRewards(prevBestWave, stats.bestWave);
+  checkAchievements();
   return stats;
 }
+
+// ---------- Achievement system ----------
+const ACHIEVEMENTS = [
+  {id:'first_flight',name:'First Flight',desc:'Complete your first run.',metric:'totalRuns',value:1,category:'Flight',reward:100},
+  {id:'first_blood',name:'First Blood',desc:'Take down your first enemy.',metric:'totalKills',value:1,category:'Combat',reward:100},
+  {id:'warmup',name:'Just Warming Up',desc:'Destroy 10 enemies.',metric:'totalKills',value:10,category:'Combat',reward:150},
+  {id:'ace_pilot',name:'Ace Pilot',desc:'Destroy 100 enemies.',metric:'totalKills',value:100,category:'Combat',reward:500},
+  {id:'aviation_menace',name:'Aviation Menace',desc:'Destroy 500 enemies.',metric:'totalKills',value:500,category:'Combat',reward:1000},
+  {id:'sky_terror',name:'Terror of the Skies',desc:'Destroy 1,000 enemies.',metric:'totalKills',value:1000,category:'Combat',reward:2000},
+  {id:'thousand_more',name:'And a Thousand More',desc:'Destroy 5,000 enemies.',metric:'totalKills',value:5000,category:'Combat',reward:5000},
+  {id:'score_1k',name:'Getting Noticed',desc:'Reach 1,000 points in a run.',metric:'bestScore',value:1000,category:'Combat',reward:150},
+  {id:'score_10k',name:'High Scorer',desc:'Reach 10,000 points in a run.',metric:'bestScore',value:10000,category:'Combat',reward:500},
+  {id:'score_100k',name:'Score Goblin',desc:'Reach 100,000 points in a run.',metric:'bestScore',value:100000,category:'Combat',reward:2500},
+  {id:'wave_5',name:'Still Here',desc:'Reach wave 5.',metric:'bestWave',value:5,category:'Survival',reward:100},
+  {id:'wave_10',name:'Double Digits',desc:'Reach wave 10.',metric:'bestWave',value:10,category:'Survival',reward:200},
+  {id:'wave_25',name:'Quarter Century',desc:'Reach wave 25.',metric:'bestWave',value:25,category:'Survival',reward:400},
+  {id:'wave_50',name:'Halfway to Trouble',desc:'Reach wave 50.',metric:'bestWave',value:50,category:'Survival',reward:750},
+  {id:'wave_100',name:'Century Club',desc:'Reach wave 100.',metric:'bestWave',value:100,category:'Survival',reward:1500},
+  {id:'wave_250',name:'Unreasonably Persistent',desc:'Reach wave 250.',metric:'bestWave',value:250,category:'Survival',reward:3000},
+  {id:'wave_500',name:'This Is a Full-Time Job',desc:'Reach wave 500.',metric:'bestWave',value:500,category:'Survival',reward:6000},
+  {id:'wave_1000',name:'Four Digits',desc:'Reach wave 1,000.',metric:'bestWave',value:1000,category:'Survival',reward:12000},
+  {id:'wave_2048',name:'Power of Two',desc:'Reach wave 2,048.',metric:'bestWave',value:2048,category:'Survival',reward:20000},
+  {id:'distance_10',name:'Long Haul',desc:'Fly 10 km in total.',metric:'totalDistance',value:10000,category:'Flight',reward:150},
+  {id:'distance_100',name:'Frequent Flyer',desc:'Fly 100 km in total.',metric:'totalDistance',value:100000,category:'Flight',reward:750},
+  {id:'distance_1000',name:'Around the Hangar',desc:'Fly 1,000 km in total.',metric:'totalDistance',value:1000000,category:'Flight',reward:5000},
+  {id:'run_10',name:'Regular Customer',desc:'Complete 10 runs.',metric:'totalRuns',value:10,category:'Flight',reward:300},
+  {id:'run_100',name:'You Again?',desc:'Complete 100 runs.',metric:'totalRuns',value:100,category:'Flight',reward:3000},
+  {id:'coins_1k',name:'Pocket Change',desc:'Have 1,000 coins at once.',metric:'coins',value:1000,category:'Economy',reward:100},
+  {id:'coins_10k',name:'Coin Collector',desc:'Have 10,000 coins at once.',metric:'coins',value:10000,category:'Economy',reward:500},
+  {id:'coins_100k',name:'Quite the Fortune',desc:'Have 100,000 coins at once.',metric:'coins',value:100000,category:'Economy',reward:2500},
+  {id:'coins_million',name:'Millionaire',desc:'Have 1,000,000 coins at once.',metric:'coins',value:1000000,category:'Economy',reward:10000},
+  {id:'skins_10',name:'Fashion Fleet',desc:'Own 10 ship skins.',metric:'ownedSkins',value:10,category:'Collection',reward:500},
+  {id:'skins_25',name:'Hangar Hoarder',desc:'Own 25 ship skins.',metric:'ownedSkins',value:25,category:'Collection',reward:1500},
+  {id:'skins_50',name:'Fashion Emergency',desc:'Own 50 ship skins.',metric:'ownedSkins',value:50,category:'Collection',reward:5000},
+  {id:'answer_42',name:'42 — THE ANSWER',desc:'the answer to life, the universe and everything.',metric:'bestWave',value:42,category:'???',reward:4200,hidden:true},
+  {id:'nice_69',name:'NICE',desc:'you know exactly what you did.',metric:'bestWave',value:69,category:'???',reward:6900,hidden:true},
+  {id:'everyday_420',name:'420 — EVERYDAY',desc:'you have reached the funny number.',metric:'bestWave',value:420,category:'???',reward:4200,hidden:true},
+  {id:'binary_5318008',name:'5318008',desc:'some numbers are best viewed upside down.',metric:'bestWave',value:5318008,category:'???',reward:5318,hidden:true},
+  {id:'free_will',name:'Free Will',desc:'You chose to keep playing. Interesting.',metric:'totalRuns',value:25,category:'???',reward:1000,hidden:true},
+  {id:'marathon',name:'Marathon Session',desc:'Complete 30 runs.',metric:'totalRuns',value:30,category:'Flight',reward:1200},
+  {id:'overkill',name:'Overkill Is Underrated',desc:'Destroy 2,500 enemies.',metric:'totalKills',value:2500,category:'Combat',reward:3000},
+  {id:'boss_hunter',name:'Big Game Hunter',desc:'Reach wave 100. Whatever lives there, good luck.',metric:'bestWave',value:100,category:'Combat',reward:1000},
+  {id:'wave_69_alt',name:'Nice Nice',desc:'Reach wave 69. Yes, again.',metric:'bestWave',value:69,category:'???',reward:690,hidden:true},
+  {id:'score_500k',name:'Numbers Go Up',desc:'Reach 500,000 points in a run.',metric:'bestScore',value:500000,category:'Combat',reward:5000},
+  {id:'distance_500',name:'Road Trip',desc:'Fly 500 km in total.',metric:'totalDistance',value:500000,category:'Flight',reward:2500},
+  {id:'wave_750',name:'No, Seriously',desc:'Reach wave 750.',metric:'bestWave',value:750,category:'Survival',reward:8000},
+  {id:'wave_69_secret',name:'NICE.',desc:'wave 69. nice.',metric:'bestWave',value:69,category:'???',reward:690,hidden:true}
+];
+function getAchievementState(){
+  try{return JSON.parse(localStorage.getItem('uf_achievements')||'{}')||{};}catch(e){return {};}
+}
+function saveAchievementState(state){ localStorage.setItem('uf_achievements',JSON.stringify(state)); }
+function getAchievementMetric(id,stats){
+  if(id==='coins') return getCoins();
+  if(id==='ownedSkins') return getOwnedSkins().length;
+  return Number(stats[id]||0);
+}
+function showAchievementToast(a){
+  const old=document.getElementById('achievementToast'); if(old) old.remove();
+  const toast=document.createElement('div');
+  toast.id='achievementToast';
+  toast.style.cssText='position:absolute;z-index:10020;top:18px;left:50%;transform:translateX(-50%);width:min(360px,88%);padding:12px 16px;border:1px solid #78caff;border-radius:12px;background:linear-gradient(135deg,rgba(8,28,58,.97),rgba(12,65,112,.95));box-shadow:0 0 24px #168cff88;color:#fff;text-align:left;pointer-events:none;font:13px Arial,sans-serif;';
+  toast.innerHTML='<div style="font-size:10px;letter-spacing:2px;color:#8bd5ff;">🏆 ACHIEVEMENT UNLOCKED</div><div style="font-weight:bold;font-size:17px;margin:4px 0;">'+a.name+'</div><div style="font-size:11px;color:#d4eaff;">'+a.desc+'</div><div style="font-size:11px;color:#ffd76b;margin-top:5px;">+'+a.reward.toLocaleString()+' coins</div>';
+  document.getElementById('wrap').appendChild(toast);
+  SFX.achievement();
+  setTimeout(()=>toast.remove(),4800);
+}
+function checkAchievements(){
+  const stats=getStats(), state=getAchievementState();
+  let changed=false;
+  for(const a of ACHIEVEMENTS){
+    if(state[a.id]) continue;
+    const value=getAchievementMetric(a.metric,stats);
+    if(value>=a.value){
+      const record={unlockedAt:Date.now(),reward:a.reward};
+      state[a.id]=record; changed=true;
+      if(a.reward) addCoins(a.reward);
+      showAchievementToast(a);
+      const uid=window.__currentUid;
+      if(uid){
+        set(ref(db,'players/'+uid+'/achievements/'+a.id),record).catch(e=>console.warn('achievement cloud save failed',e));
+      }
+    }
+  }
+  if(changed) saveAchievementState(state);
+  return changed;
+}
+async function loadCloudAchievements(){
+  const uid=window.__currentUid; if(!uid) return;
+  try{
+    const snap=await get(ref(db,'players/'+uid+'/achievements'));
+    if(!snap.exists()) return;
+    const local=getAchievementState(), cloud=snap.val()||{};
+    let changed=false;
+    for(const [id,record] of Object.entries(cloud)){
+      if(ACHIEVEMENTS.some(a=>a.id===id) && !local[id]){local[id]=record;changed=true;}
+    }
+    if(changed){saveAchievementState(local);checkAchievements();}
+  }catch(e){console.warn('could not load cloud achievements',e);}
+}
+function openAchievementsModal(){
+  const wrap=document.getElementById('wrap');
+  const old=document.getElementById('achievementsOverlay'); if(old) old.remove();
+  const state=getAchievementState(), stats=getStats();
+  const unlocked=ACHIEVEMENTS.filter(a=>state[a.id]).length;
+  const overlay=document.createElement('div');
+  overlay.id='achievementsOverlay';
+  overlay.style.cssText='position:absolute;inset:0;z-index:10010;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,5,18,.88);backdrop-filter:blur(10px);';
+  const panel=document.createElement('div');
+  panel.style.cssText='width:min(760px,96%);max-height:88%;overflow:auto;padding:20px;border:1px solid #65baff;border-radius:14px;background:linear-gradient(145deg,#071a35,#102f54);box-shadow:0 0 32px #168cff55;color:#eaf6ff;font:13px Arial,sans-serif;';
+  const head=document.createElement('div');
+  head.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-20px;padding:4px 0 12px;background:#0a2140;z-index:2;';
+  const title=document.createElement('div');
+  title.innerHTML='<div style="font-size:21px;font-weight:bold;">🏆 ACHIEVEMENTS</div><div style="font-size:11px;color:#9bcfff;margin-top:4px;">'+unlocked+' / '+ACHIEVEMENTS.length+' unlocked</div>';
+  const close=document.createElement('button'); close.textContent='✕ CLOSE'; close.onclick=()=>{SFX.uiClick();overlay.remove();};
+  head.append(title,close);
+  const groups=[...new Set(ACHIEVEMENTS.map(a=>a.category))];
+  panel.appendChild(head);
+  for(const group of groups){
+    const h=document.createElement('h3');h.textContent=group;h.style.cssText='color:#75caff;margin:18px 0 8px;letter-spacing:1px;';panel.appendChild(h);
+    for(const a of ACHIEVEMENTS.filter(x=>x.category===group)){
+      const done=!!state[a.id], value=getAchievementMetric(a.metric,stats);
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 10px;margin:5px 0;border:1px solid '+(done?'#5caaff':'#294765')+';border-radius:8px;background:'+(done?'rgba(26,104,170,.25)':'rgba(0,0,0,.18)')+';';
+      const info=document.createElement('div');info.style.cssText='min-width:0;flex:1;';
+      const name=document.createElement('div');name.style.cssText='font-weight:bold;color:'+(done?'#fff':'#9db4ca')+';';name.textContent=(!done&&a.hidden)?'???':a.name;
+      const desc=document.createElement('div');desc.style.cssText='font-size:11px;color:#a9c5df;margin-top:3px;';desc.textContent=(!done&&a.hidden)?'Hidden achievement':a.desc;
+      info.append(name,desc);
+      const meta=document.createElement('div');meta.style.cssText='white-space:nowrap;text-align:right;font-size:11px;color:'+(done?'#8fdbff':'#8ca4bc')+';';
+      meta.textContent=done?'UNLOCKED ✓':'+'+a.reward.toLocaleString()+' 🪙';
+      row.append(info,meta);panel.appendChild(row);
+    }
+  }
+  overlay.appendChild(panel);wrap.appendChild(overlay);
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+}
+window.addEventListener('uf-authchanged',()=>loadCloudAchievements());
+
 
 // One-time payout the first time a run's best wave crosses 1024 — the skin
 // itself unlocks normally via the wave-based unlock check, but the bonus
@@ -6886,6 +7028,7 @@ function checkWaveEnd(){
     // feel more worthwhile to push through, on top of per-kill coins.
     addCoins(10 + wave*2);
     wave++;
+    checkAchievements();
     startWave(wave);
   }
 }
@@ -6954,7 +7097,7 @@ function gameOver(){
   const savedName = getUsername() || 'PILOT';
  
   const beforeStats = getStats();
-  const afterStats = updateStats({ finalScore: score, finalWave: wave, killsThisRun });
+  const afterStats = updateStats({ finalScore: score, finalWave: wave, killsThisRun, finalDistance: player.distance });
   const allSkins = [...SHIP_SKINS, ...BULLET_SKINS, ...MISSILE_SKINS, ...FLARE_SKINS, ...Object.values(ENEMY_SKINS).flat()];
   const newlyUnlocked = allSkins.filter(s => !isSkinUnlocked(s, beforeStats) && isSkinUnlocked(s, afterStats));
  
@@ -7416,7 +7559,8 @@ function showDailyResultModal(streak, reward){
     wrap.removeChild(modal);
   };
 }
-document.getElementById('dailyBtn').onclick = () => {
+document.getElementById('achievementsBtn').onclick = () => { SFX.uiClick(); openAchievementsModal(); };
+  document.getElementById('dailyBtn').onclick = () => {
   const result = claimDailyBonus();
   if(!result){ SFX.shieldBlock(); return; }
   SFX.powerupPickup();
