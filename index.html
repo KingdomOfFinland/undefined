@@ -7067,15 +7067,18 @@ function startMenuSnow(){
     const center = document.getElementById('center');
     if(!center || center.classList.contains('hidden')) return;
     const flake = document.createElement('div');
-    flake.textContent = Math.random()<0.18 ? '✦' : '❄';
-    flake.style.cssText = `position:absolute; left:${rand(3,97)}%; top:-18px;
-      color:#eaf8ff; font-size:${rand(10,19)}px; opacity:0.85;
-      pointer-events:none; z-index:4; text-shadow:0 0 7px #bdeaff;
-      transition:transform 3.8s linear, opacity 3.8s linear;`;
+    const roll = Math.random();
+    flake.textContent = roll<0.10 ? '✦' : (roll<0.24 ? '❅' : '❄');
+    const size = rand(11,25);
+    const duration = rand(4200,6200);
+    flake.style.cssText = `position:absolute; left:${rand(1,99)}%; top:-28px;
+      color:#eaf8ff; font-size:${size}px; opacity:${rand(65,95)/100};
+      pointer-events:none; z-index:4; text-shadow:0 0 7px #bdeaff,0 0 13px rgba(180,230,255,.55);
+      transition:transform ${duration}ms linear, opacity ${duration}ms linear;`;
     center.appendChild(flake);
-    requestAnimationFrame(()=>{ flake.style.transform = `translateY(${rand(180,420)}px) translateX(${rand(-24,24)}px)`; flake.style.opacity='0'; });
-    setTimeout(()=>flake.remove(),3900);
-  },420);
+    requestAnimationFrame(()=>{ flake.style.transform = `translateY(${rand(220,520)}px) translateX(${rand(-42,42)}px) rotate(${rand(-90,90)}deg)`; flake.style.opacity='0'; });
+    setTimeout(()=>flake.remove(),duration+100);
+  },130);
 }
 function startMenuFireworks(){
   if(menuFireworkInterval || getActiveSeasonTheme() !== 'new-year') return;
