@@ -4767,8 +4767,8 @@ function spawnEnemy(type){
       shieldHp:727, shieldMax:727, shieldHitTimer:0, pinCd: rand(60,100),
       pinMissileCd: rand(180,260), isBoss:true });
   }
-  // Difficulty HP/shield scaling — applied uniformly after the per-type stats above.
-  if(currentDifficulty.hpMult !== 1){
+  // Difficulty scaling applies to ordinary enemies, not the Glitch Entity's fixed mythic stats.
+  if(!base.isGlitchBoss && currentDifficulty.hpMult !== 1){
     base.hp = Math.round(base.hp * currentDifficulty.hpMult);
     base.maxHp = Math.round(base.maxHp * currentDifficulty.hpMult);
     if(base.shieldHp !== undefined){
@@ -4798,8 +4798,7 @@ function waveComposition(w){
   if(w>=3) for(let i=0;i<Math.min(1+Math.floor(w/4),5);i++) list.push('quadcopter');
   if(w>=8 && w%3===0) list.push('blimp');
 
-  // BOSS WAVES (192+)
-  if(w===192) list.push('glitch_entity');
+  // BOSS WAVES (192+). The Glitch Entity is a separate ultra-rare encounter.
   if(w===200) list.push('nexus_core');
   if(w===208) list.push('phantom_carrier');
   if(w===216) list.push('void_sentinel');
@@ -5563,7 +5562,9 @@ function updateEnemies(){
           }
         }
       }
-      if(Math.hypot(player.x-e.x,player.y-e.y)<48 && !player.immuneT){
+      e.contactCd = (e.contactCd||0)-1;
+      if(Math.hypot(player.x-e.x,player.y-e.y)<48 && e.contactCd<=0 && !player.immuneT){
+        e.contactCd = 60;
         if(damagePlayer(40)){ shakeT=Math.max(shakeT,12); SFX.playerHit(); }
         else SFX.shieldBlock();
       }
