@@ -10022,7 +10022,7 @@ window.__ufDebugCheat = (command, args=[]) => {
   const n = Number(args[0]);
   switch(String(command || '').toLowerCase()){
     case 'help':
-      return {ok:true,message:'commands: help, wave <n>, score <n>, god <on|off>, heal, flares <n>, spawn <fighter|bomber|ufo|drone|sentinel|carrier|spaceship>, clear, infinity'};
+      return {ok:true,message:'commands: help, wave <n>, score <n>, god <on|off>, heal, flares <n>, spawn <fighter|bomber|ufo|secret_ufo|drone|sentinel|carrier|spaceship|glitch|nexus_core|phantom_carrier|void_sentinel|mothership|core2duo|biplane|uav|helicopter|quadcopter|blimp>, clear, infinity'};
     case 'wave':
       if(!Number.isInteger(n) || n<1 || n>1000000) return fail('usage: wave <1-1000000>');
       wave=n; const waveEl=document.getElementById('wave'); if(waveEl) waveEl.textContent=wave;
@@ -10043,11 +10043,16 @@ window.__ufDebugCheat = (command, args=[]) => {
       player.flares=n; const flareEl=document.getElementById('flarecount'); if(flareEl) flareEl.textContent=n;
       return done('flares set to '+n);
     case 'spawn': {
-      const type=String(args[0]||'').toLowerCase();
-      if(!['fighter','bomber','ufo','drone','sentinel','carrier','spaceship'].includes(type)) return fail('usage: spawn <fighter|bomber|ufo|drone|sentinel|carrier|spaceship>');
+      let type=String(args[0]||'').toLowerCase().replace(/-/g,'_');
+      const aliases={glitch:'glitch_entity',secretufo:'secret_ufo',nexus:'nexus_core',phantom:'phantom_carrier',void:'void_sentinel'};
+      type=aliases[type]||type;
+      const spawnable=['fighter','bomber','ufo','secret_ufo','drone','sentinel','carrier','spaceship',
+        'glitch_entity','nexus_core','phantom_carrier','void_sentinel','mothership','core2duo',
+        'biplane','uav','helicopter','quadcopter','blimp'];
+      if(!spawnable.includes(type)) return fail('unknown enemy. type help for the full spawn list');
       if(!running || gameMode==='solar') return fail('start a normal run before spawning enemies');
       spawnEnemy(type);
-      return done('spawned '+type);
+      return done('spawned '+(type==='glitch_entity'?'GLITCH ENTITY':type));
     }
     case 'clear':
       if(!running) return fail('start a run before clearing enemies');
