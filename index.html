@@ -10118,7 +10118,7 @@ window.__ufDebugCheat = (command, args=[]) => {
     panel.querySelector('#ufDebugClose').onclick = closeDebugPanel;
     const commandInput = panel.querySelector('#ufDebugCommand');
     const runCommand = () => {
-      const parts = commandInput.value.trim().split(/\\s+/);
+      const parts = commandInput.value.trim().split(/\s+/);
       if (!parts[0]) return;
       const result = window.__ufDebugCheat ? window.__ufDebugCheat(parts[0],parts.slice(1)) : {ok:false,message:'cheat API unavailable'};
       const output = panel.querySelector('#ufDebugOutput');
