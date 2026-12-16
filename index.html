@@ -10171,11 +10171,11 @@ window.__ufDevEval = async code => {
     const runJs = async () => {
       const code = jsInput.value.trim();
       if(!code) return;
-      jsHistory.textContent += '> ' + code + '\\n';
+      jsHistory.textContent += '> ' + code + '\n';
       jsInput.value = '';
       const result = window.__ufDevEval ? await window.__ufDevEval(code) : {ok:false,value:'JavaScript console unavailable',logs:[]};
-      for(const line of (result.logs || [])) jsHistory.textContent += line + '\\n';
-      jsHistory.textContent += (result.ok ? '← ' : '✖ ') + result.value + '\\n';
+      for(const line of (result.logs || [])) jsHistory.textContent += line + '\n';
+      jsHistory.textContent += (result.ok ? '← ' : '✖ ') + result.value + '\n';
       jsHistory.scrollTop = jsHistory.scrollHeight;
     };
     panel.querySelector('#ufJsConsoleRun').onclick = runJs;
