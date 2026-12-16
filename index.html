@@ -10012,6 +10012,55 @@ window.__ufDebugSnapshot = () => ({
   frame, godMode, devMode,
   signedIn: !!currentUser
 });
+window.__ufDebugCheat = (command, args=[]) => {
+  const fail = message => ({ok:false,message});
+  const done = message => {
+    cheatFlagged = true;
+    cheatReason = 'DEBUG CONSOLE CHEATS USED';
+    return {ok:true,message};
+  };
+  const n = Number(args[0]);
+  switch(String(command || '').toLowerCase()){
+    case 'help':
+      return {ok:true,message:'commands: help, wave <n>, score <n>, god <on|off>, heal, flares <n>, spawn <fighter|bomber|ufo|drone|sentinel|carrier|spaceship>, clear, infinity'};
+    case 'wave':
+      if(!Number.isInteger(n) || n<1 || n>1000000) return fail('usage: wave <1-1000000>');
+      wave=n; const waveEl=document.getElementById('wave'); if(waveEl) waveEl.textContent=wave;
+      return done('wave set to '+wave);
+    case 'score':
+      if(!Number.isSafeInteger(n) || n<0) return fail('usage: score <non-negative integer>');
+      score=n; const scoreEl=document.getElementById('score'); if(scoreEl) scoreEl.textContent=score;
+      return done('score set to '+score.toLocaleString());
+    case 'god':
+      if(!['on','off'].includes(String(args[0]||'').toLowerCase())) return fail('usage: god <on|off>');
+      godMode=String(args[0]).toLowerCase()==='on';
+      return done('god mode '+(godMode?'ON':'OFF'));
+    case 'heal':
+      player.hp=player.maxHp;
+      return done('player fully healed');
+    case 'flares':
+      if(!Number.isInteger(n) || n<0 || n>9999) return fail('usage: flares <0-9999>');
+      player.flares=n; const flareEl=document.getElementById('flarecount'); if(flareEl) flareEl.textContent=n;
+      return done('flares set to '+n);
+    case 'spawn': {
+      const type=String(args[0]||'').toLowerCase();
+      if(!['fighter','bomber','ufo','drone','sentinel','carrier','spaceship'].includes(type)) return fail('usage: spawn <fighter|bomber|ufo|drone|sentinel|carrier|spaceship>');
+      if(!running || gameMode==='solar') return fail('start a normal run before spawning enemies');
+      spawnEnemy(type);
+      return done('spawned '+type);
+    }
+    case 'clear':
+      if(!running) return fail('start a run before clearing enemies');
+      enemies=[];
+      return done('all enemies cleared');
+    case 'infinity':
+      localStorage.setItem('uf_infinity_unlocked','1');
+      localStorage.setItem('uf_infinity_enabled','1');
+      return done('infinity unlocked and enabled; press G if needed');
+    default:
+      return fail('unknown command. type help');
+  }
+};
 // same for you chatgpt.
 </script>
 
@@ -10056,11 +10105,30 @@ window.__ufDebugSnapshot = () => ({
       '<h2>🐟 undefined fighter / debug</h2>' +
       '<div style="color:#789">read-only runtime diagnostics · ctrl + shift + z to close</div>' +
       '<div class="debugGrid" id="ufDebugStats"></div>' +
+      '<div style="border-top:1px solid #145;padding-top:10px;display:grid;gap:7px">' +
+      '<b style="color:#0ff">CHEAT CONSOLE</b>' +
+      '<div style="color:#789">type help for commands · cheated runs are flagged</div>' +
+      '<div style="display:flex;gap:7px"><input id="ufDebugCommand" autocomplete="off" spellcheck="false" placeholder="e.g. god on" style="flex:1;min-width:0;background:#020b12;color:#c9f7ff;border:1px solid #167;padding:9px;font:12px monospace">' +
+      '<button type="button" id="ufDebugRun">RUN</button></div>' +
+      '<div id="ufDebugOutput" aria-live="polite" style="min-height:18px;color:#8cf;white-space:pre-wrap"></div></div>' +
       '<div class="debugActions"><button type="button" id="ufDebugRefresh">REFRESH</button>' +
       '<button type="button" id="ufDebugClose">CLOSE</button></div>';
     document.body.appendChild(panel);
     panel.querySelector('#ufDebugRefresh').onclick = refreshDebugPanel;
     panel.querySelector('#ufDebugClose').onclick = closeDebugPanel;
+    const commandInput = panel.querySelector('#ufDebugCommand');
+    const runCommand = () => {
+      const parts = commandInput.value.trim().split(/\\s+/);
+      if (!parts[0]) return;
+      const result = window.__ufDebugCheat ? window.__ufDebugCheat(parts[0],parts.slice(1)) : {ok:false,message:'cheat API unavailable'};
+      const output = panel.querySelector('#ufDebugOutput');
+      output.textContent = (result.ok ? '> ' : '! ') + result.message;
+      output.style.color = result.ok ? '#0f8' : '#f88';
+      commandInput.value = '';
+      refreshDebugPanel();
+    };
+    panel.querySelector('#ufDebugRun').onclick = runCommand;
+    commandInput.addEventListener('keydown', event => { if(event.key==='Enter'){ event.preventDefault(); runCommand(); } });
     refreshDebugPanel();
     refreshHandle = setInterval(refreshDebugPanel, 500);
   }
