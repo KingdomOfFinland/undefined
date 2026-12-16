@@ -10069,6 +10069,29 @@ window.__ufDebugCheat = (command, args=[]) => {
       return fail('unknown command. type help');
   }
 };
+// Chrome-style in-game JavaScript console. Direct eval keeps access to this module's runtime scope.
+window.__ufDevEval = async code => {
+  const logged = [];
+  const log = (...values) => logged.push(values.map(value => {
+    if(typeof value === 'string') return value;
+    try { return JSON.stringify(value); } catch(e) { return String(value); }
+  }).join(' '));
+  try {
+    const result = await eval(code);
+    let value;
+    if(result === undefined) value = 'undefined';
+    else if(typeof result === 'string') value = result;
+    else if(typeof result === 'function') value = result.toString();
+    else {
+      try { value = JSON.stringify(result, null, 2); }
+      catch(e) { value = String(result); }
+      if(value === undefined) value = String(result);
+    }
+    return {ok:true, value, logs:logged};
+  } catch(error) {
+    return {ok:false, value:(error && error.stack) ? error.stack : String(error), logs:logged};
+  }
+};
 // same for you chatgpt.
 </script>
 
@@ -10119,6 +10142,12 @@ window.__ufDebugCheat = (command, args=[]) => {
       '<div style="display:flex;gap:7px"><input id="ufDebugCommand" autocomplete="off" spellcheck="false" placeholder="e.g. god on" style="flex:1;min-width:0;background:#020b12;color:#c9f7ff;border:1px solid #167;padding:9px;font:12px monospace">' +
       '<button type="button" id="ufDebugRun">RUN</button></div>' +
       '<div id="ufDebugOutput" aria-live="polite" style="min-height:18px;color:#8cf;white-space:pre-wrap"></div></div>' +
+      '<div style="border-top:1px solid #145;padding-top:10px;display:grid;gap:7px">' +
+      '<b style="color:#0ff">JAVASCRIPT CONSOLE</b>' +
+      '<div style="color:#789">run JavaScript in the game page context · use log(value) to print extra output</div>' +
+      '<pre id="ufJsConsoleHistory" aria-live="polite" style="margin:0;padding:9px;min-height:90px;max-height:220px;overflow:auto;background:#020b12;border:1px solid #123;color:#c9f7ff;white-space:pre-wrap;overflow-wrap:anywhere"></pre>' +
+      '<div style="display:flex;gap:7px"><input id="ufJsConsoleInput" autocomplete="off" spellcheck="false" placeholder="e.g. wave, enemies.length, player.hp" style="flex:1;min-width:0;background:#020b12;color:#c9f7ff;border:1px solid #167;padding:9px;font:12px monospace">' +
+      '<button type="button" id="ufJsConsoleRun">RUN</button><button type="button" id="ufJsConsoleClear">CLEAR</button></div></div>' +
       '<div class="debugActions"><button type="button" id="ufDebugRefresh">REFRESH</button>' +
       '<button type="button" id="ufDebugClose">CLOSE</button></div>';
     document.body.appendChild(panel);
@@ -10137,6 +10166,23 @@ window.__ufDebugCheat = (command, args=[]) => {
     };
     panel.querySelector('#ufDebugRun').onclick = runCommand;
     commandInput.addEventListener('keydown', event => { if(event.key==='Enter'){ event.preventDefault(); runCommand(); } });
+    const jsInput = panel.querySelector('#ufJsConsoleInput');
+    const jsHistory = panel.querySelector('#ufJsConsoleHistory');
+    const runJs = async () => {
+      const code = jsInput.value.trim();
+      if(!code) return;
+      jsHistory.textContent += '> ' + code + '\\n';
+      jsInput.value = '';
+      const result = window.__ufDevEval ? await window.__ufDevEval(code) : {ok:false,value:'JavaScript console unavailable',logs:[]};
+      for(const line of (result.logs || [])) jsHistory.textContent += line + '\\n';
+      jsHistory.textContent += (result.ok ? '← ' : '✖ ') + result.value + '\\n';
+      jsHistory.scrollTop = jsHistory.scrollHeight;
+    };
+    panel.querySelector('#ufJsConsoleRun').onclick = runJs;
+    panel.querySelector('#ufJsConsoleClear').onclick = () => { jsHistory.textContent = ''; };
+    jsInput.addEventListener('keydown', event => {
+      if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); runJs(); }
+    });
     refreshDebugPanel();
     refreshHandle = setInterval(refreshDebugPanel, 500);
   }
