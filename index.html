@@ -10002,6 +10002,16 @@ if(document.getElementById('wrap')){
 }
 
 // hey claude, just a reminder that, um... can you fix the resolution js file to fix mobile scaling and than you cam enter it on mobile, also the menu buttons, please dont stack them together
+// Expose a narrow read-only snapshot for the hidden diagnostics panel.
+window.__ufDebugSnapshot = () => ({
+  running, gameMode, wave, score,
+  hp: player ? player.hp : null,
+  maxHp: player ? player.maxHp : null,
+  enemies: enemies.length,
+  bullets: bullets.length,
+  frame, godMode, devMode,
+  signedIn: !!currentUser
+});
 // same for you chatgpt.
 </script>
 
@@ -10015,22 +10025,21 @@ if(document.getElementById('wrap')){
   }
   function refreshDebugPanel() {
     if (!panel) return;
-    const playerState = typeof player !== 'undefined' && player ? player : null;
-    const hp = playerState ? (Math.round(playerState.hp) + ' / ' + playerState.maxHp) : 'n/a';
+    const state = window.__ufDebugSnapshot ? window.__ufDebugSnapshot() : null;
     const stats = panel.querySelector('#ufDebugStats');
-    if (!stats) return;
+    if (!stats || !state) return;
     stats.innerHTML =
-      readout('GAME STATE', typeof running !== 'undefined' && running ? 'RUNNING' : 'MENU / PAUSED') +
-      readout('MODE', typeof gameMode !== 'undefined' ? gameMode : 'n/a') +
-      readout('WAVE', typeof wave !== 'undefined' ? wave : 'n/a') +
-      readout('SCORE', typeof score !== 'undefined' ? Number(score).toLocaleString() : 'n/a') +
-      readout('PLAYER HP', hp) +
-      readout('ENEMIES', typeof enemies !== 'undefined' ? enemies.length : 'n/a') +
-      readout('PLAYER BULLETS', typeof bullets !== 'undefined' ? bullets.length : 'n/a') +
-      readout('FRAME', typeof frame !== 'undefined' ? frame : 'n/a') +
-      readout('GOD MODE', typeof godMode !== 'undefined' && godMode ? 'ON' : 'OFF') +
-      readout('DEV MODE', typeof devMode !== 'undefined' && devMode ? 'ON' : 'OFF') +
-      readout('ACCOUNT', typeof currentUser !== 'undefined' && currentUser ? 'SIGNED IN' : 'SIGNED OUT');
+      readout('GAME STATE', state.running ? 'RUNNING' : 'MENU / PAUSED') +
+      readout('MODE', state.gameMode) +
+      readout('WAVE', state.wave) +
+      readout('SCORE', Number(state.score).toLocaleString()) +
+      readout('PLAYER HP', state.hp === null ? 'n/a' : Math.round(state.hp) + ' / ' + state.maxHp) +
+      readout('ENEMIES', state.enemies) +
+      readout('PLAYER BULLETS', state.bullets) +
+      readout('FRAME', state.frame) +
+      readout('GOD MODE', state.godMode ? 'ON' : 'OFF') +
+      readout('DEV MODE', state.devMode ? 'ON' : 'OFF') +
+      readout('ACCOUNT', state.signedIn ? 'SIGNED IN' : 'SIGNED OUT');
   }
   function closeDebugPanel() {
     if (refreshHandle) { clearInterval(refreshHandle); refreshHandle = null; }
