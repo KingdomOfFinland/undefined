@@ -4527,7 +4527,7 @@ function applyPowerup(type){
 // Quadcopter EMP burst — zeroes out any currently-running player buffs for
 // a fixed window instead of blocking new pickups outright.
 function disablePlayerPowerups(frames){
-  player.rapidFireT = 0; player.shieldT = 0; player.spreadT = 0;
+  player.rapidFireT = 0; player.shieldT = 0; player.spreadT = 0; player.doubleSpreadT = 0;
   player.scoreMultT = 0; player.wideRangeT = 0; player.fireRateT = 0;
   player.missilePanicT = 0; player.commsJamT = 0;
   player.empT = frames; // brief lockout so a fresh pickup can't undo the EMP instantly
@@ -5145,7 +5145,8 @@ function tryFireGun(){
   SFX.shoot();
   // Multi-shot is a permanent hangar upgrade shared by every ship skin.
   // Temporary spread effects add their own projectiles; the combined volley caps at 14.
-  const baseCount=3+Math.min(7,getUpgradeLevel('upg_multishot'));
+  const multishotLevel=getUpgradeEnabled('upg_multishot')?getUpgradeLevel('upg_multishot'):0;
+  const baseCount=3+Math.min(7,multishotLevel);
   const bonusCount=(player.wideRangeT>0?1:0)+(player.spreadT>0?2:0)+(player.doubleSpreadT>0?2:0);
   const totalCount=Math.min(14,baseCount+bonusCount);
   for(let i=0;i<totalCount;i++){
@@ -6105,7 +6106,7 @@ function updateCollisions(){
       if(!e.alive) continue;
       if(circleHit(b,e,4,e.w/2)){
         const potionDamage=player.strengthT>0?(1+(player.strengthPct||0)/100):1;
-        const weaponDamage=1+getUpgradeLevel('upg_bulletdamage')*0.10;
+        const weaponDamage=1+getUpgradeBonus('upg_bulletdamage');
         const dead = damageEnemy(e, (player.overchargeT>0 ? 16 : 8)*potionDamage*weaponDamage);
         b.dead = true;
         spawnParticles(b.x,b.y,'#4cf',5,2);
