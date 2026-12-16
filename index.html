@@ -5134,9 +5134,23 @@ function startWave(w){
 }
  
 // ---------- Input actions ----------
+const AMMO_TYPES = [
+  {id:'standard',name:'STANDARD',desc:'Balanced default rounds.',cost:0,color:'#4cf',damage:1,fireRate:1,speed:1},
+  {id:'ap',name:'ARMOR-PIERCING',desc:'Bypasses enemy shields and deals +20% direct damage.',cost:2500,color:'#ffd166',damage:1.2,fireRate:1,speed:1},
+  {id:'explosive',name:'EXPLOSIVE',desc:'Deals 80% direct damage plus a small area burst.',cost:5000,color:'#ff8c42',damage:0.8,fireRate:1.12,speed:0.95},
+  {id:'plasma',name:'PLASMA',desc:'Deals +50% direct damage, but fires 25% slower.',cost:10000,color:'#b388ff',damage:1.5,fireRate:1.25,speed:0.9}
+];
+function getAmmoUnlocked(){try{return JSON.parse(localStorage.getItem('uf_ammo_unlocked')||'["standard"]')||['standard'];}catch(e){return ['standard'];}}
+function getEquippedAmmo(){const id=localStorage.getItem('uf_ammo_equipped')||'standard';return AMMO_TYPES.some(a=>a.id===id&&getAmmoUnlocked().includes(id))?id:'standard';}
+function buyAmmo(id){const ammo=AMMO_TYPES.find(a=>a.id===id);if(!ammo||getAmmoUnlocked().includes(id)||getCoins()<ammo.cost)return false;spendCoins(ammo.cost);const unlocked=getAmmoUnlocked();unlocked.push(id);localStorage.setItem('uf_ammo_unlocked',JSON.stringify(unlocked));return true;}
+function equipAmmo(id){if(!getAmmoUnlocked().includes(id))return false;localStorage.setItem('uf_ammo_equipped',id);return true;}
+
 function tryFireGun(){
   if(player.fireCd>0 && !player.infinityMode) return;
+  const ammoType=getEquippedAmmo();
+  const ammo=AMMO_TYPES.find(a=>a.id===ammoType)||AMMO_TYPES[0];
   let cd = player.infinityMode ? 0 : (player.rapidFireT>0 ? 4 : 8);
+  cd=Math.round(cd*ammo.fireRate);
   if(player.focusT>0) cd=Math.max(1,Math.round(cd*0.85));
   if(player.fireRateT>0) cd = Math.max(1, Math.round(cd*0.875)); // +12.5% fire rate (power-up)
   if(player.overchargeT>0) cd = Math.max(1, Math.round(cd*0.55)); // Overcharge ability — big fire-rate spike
@@ -5151,7 +5165,7 @@ function tryFireGun(){
   const totalCount=Math.min(14,baseCount+bonusCount);
   for(let i=0;i<totalCount;i++){
     const t=totalCount===1?0:(i/(totalCount-1))*2-1;
-    bullets.push({x:player.x+t*27,y:player.y-12+Math.abs(t)*5,vx:t*2.2,vy:-12+Math.abs(t)*1.5,w:3,h:9,side:'player'});
+    bullets.push({x:player.x+t*27,y:player.y-12+Math.abs(t)*5,vx:t*2.2,vy:(-12+Math.abs(t)*1.5)*ammo.speed,w:ammoType==='plasma'?5:3,h:ammoType==='plasma'?11:9,side:'player',ammoType});
   }
 }
  
@@ -6107,9 +6121,23 @@ function updateCollisions(){
       if(circleHit(b,e,4,e.w/2)){
         const potionDamage=player.strengthT>0?(1+(player.strengthPct||0)/100):1;
         const weaponDamage=1+getUpgradeBonus('upg_bulletdamage');
-        const dead = damageEnemy(e, (player.overchargeT>0 ? 16 : 8)*potionDamage*weaponDamage);
+        const ammo=AMMO_TYPES.find(a=>a.id===(b.ammoType||'standard'))||AMMO_TYPES[0];
+        const rawDamage=(player.overchargeT>0 ? 16 : 8)*potionDamage*weaponDamage*ammo.damage;
+        if(ammo.id==='ap') e.hp-=rawDamage; // armor-piercing rounds pass through shields
+        else damageEnemy(e,rawDamage);
         b.dead = true;
-        spawnParticles(b.x,b.y,'#4cf',5,2);
+        spawnParticles(b.x,b.y,ammo.color,ammo.id==='explosive'?10:5,ammo.id==='explosive'?3:2);
+        if(ammo.id==='explosive'){
+          for(const nearby of enemies){
+            if(!nearby.alive||nearby===e||Math.hypot(nearby.x-e.x,nearby.y-e.y)>58) continue;
+            const splashDead=damageEnemy(nearby,rawDamage*0.55);
+            spawnParticles(nearby.x,nearby.y,ammo.color,4,2);
+            if(splashDead){
+              nearby.alive=false;addScore(nearby.scoreVal);explodeEnemy(nearby);maybeDropPowerup(nearby);awardKillCoins(nearby);
+              if(nearby.type==='blimp')spawnBlimpGas(nearby);
+            }
+          }
+        }
         SFX.hit();
         if(dead){
           e.alive=false; addScore(e.scoreVal);
@@ -8918,6 +8946,7 @@ function openSkinsScreen(){
  
   const categories = [
     { key:'upgrades', label:'UPGRADES', upgrades:true },
+    { key:'ammo', label:'AMMO', ammo:true },
     { key:'brewing', label:'BREWING', brewing:true },
     { key:'abilities', label:'ABILITIES', abilities:true },
     { key:'daily', label:'DAILY SHOP', daily:true },
@@ -9204,6 +9233,27 @@ function openSkinsScreen(){
     const equipped = getEquippedSkins();
     const cat = categories.find(c => c.key===activeCat);
  
+    if(cat.ammo){
+      const stock=document.createElement('div');
+      stock.style.cssText='grid-column:1/-1;color:#9cf;font-size:12px;padding:8px;text-align:center;border:1px solid #245;background:#04121a;';
+      stock.textContent='🔧 SELECT YOUR ACTIVE AMMUNITION — SHARED BY ALL SHIP SKINS';
+      gridEl.appendChild(stock);
+      AMMO_TYPES.forEach(ammo=>{
+        const unlocked=getAmmoUnlocked().includes(ammo.id);
+        const equipped=getEquippedAmmo()===ammo.id;
+        const card=document.createElement('div');card.className='skinCard'+(equipped?' equipped':'')+(!unlocked?' locked':'');card.style.padding='10px';
+        const icon=document.createElement('div');icon.style.cssText='width:42px;height:42px;margin:0 auto 6px;border-radius:50%;background:'+ammo.color+';box-shadow:0 0 12px '+ammo.color+';';card.appendChild(icon);
+        const name=document.createElement('div');name.className='skinName';name.textContent=ammo.name;card.appendChild(name);
+        const desc=document.createElement('div');desc.style.cssText='font-size:9px;color:#9cd;margin-top:3px;min-height:36px;';desc.textContent=ammo.desc;card.appendChild(desc);
+        const action=document.createElement('button');action.style.cssText='width:100%;margin-top:7px;font-size:10px;';
+        if(equipped){action.textContent='EQUIPPED';action.disabled=true;}
+        else if(unlocked){action.textContent='EQUIP';action.onclick=ev=>{ev.stopPropagation();equipAmmo(ammo.id);SFX.powerupPickup();renderGrid();};}
+        else {action.textContent='UNLOCK — 🪙 '+ammo.cost;action.disabled=getCoins()<ammo.cost;action.onclick=ev=>{ev.stopPropagation();if(buyAmmo(ammo.id)){equipAmmo(ammo.id);renderCurrency();renderGrid();}else SFX.shieldBlock();};}
+        card.appendChild(action);gridEl.appendChild(card);
+      });
+      return;
+    }
+
     if(cat.brewing){
       const stock = document.createElement('div');
       stock.style.cssText='grid-column:1/-1;color:#9cf;font-size:12px;padding:8px;text-align:center;border:1px solid #245;background:#04121a;';
