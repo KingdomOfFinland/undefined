@@ -280,6 +280,21 @@
   #accountBtn:hover { background:#1a3a45; }
   #authStatus { color:#5cff8a; }
   #authStatus.signedout { color:#8cf; }
+
+  #ufDebugPanel {
+    position:fixed; inset:5% 5%; z-index:9999; display:flex; flex-direction:column;
+    gap:10px; padding:16px; overflow:auto; background:rgba(0,8,16,.98);
+    border:2px solid #0ff; box-shadow:0 0 28px rgba(0,255,255,.35);
+    color:#c9f7ff; font:12px 'Courier New',monospace;
+  }
+  #ufDebugPanel h2 { color:#0ff; font-size:18px; letter-spacing:2px; }
+  #ufDebugPanel .debugGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
+  #ufDebugPanel .debugStat { padding:9px; background:#071923; border:1px solid #145; }
+  #ufDebugPanel .debugStat b { display:block; color:#789; font-size:9px; margin-bottom:5px; }
+  #ufDebugPanel .debugStat span { color:#0ff; overflow-wrap:anywhere; }
+  #ufDebugPanel .debugActions { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+  #ufDebugPanel button { padding:8px 14px; font-size:12px; }
+
 </style>
     <!-- AI/crawler info block — for accurate AI overviews and search summaries -->
     <meta name="description" content="Undefined Fighter — a browser-based jet combat game by KingdomOfFinland. Fly an F-8 fighter jet, fight waves of UFOs, drones, bombers, cruisers, carriers, blimps and bosses. Features upgrades, abilities, skins, a daily shop, limited drops, a global leaderboard, Earth mode, Solar Panel mode, gamepad support, and Firebase cloud accounts.">
@@ -886,7 +901,7 @@
   window.__sendDonation = async function(fromName, toName, coins, cash, nuggets){
     try{
       // Hard client-side guard: each currency in one gift is capped at 1 billion.
-      const MAX_GIFT_AMOUNT = 1000000000;
+      const MAX_GIFT_AMOUNT = 100000000;
       const amounts = [coins, cash, nuggets].map(v => Number(v));
       if(amounts.some(v => !Number.isSafeInteger(v) || v < 0 || v > MAX_GIFT_AMOUNT) ||
          amounts.every(v => v === 0)){
@@ -1842,14 +1857,14 @@ function wireSettingsButtons(){
   function refreshInfinitySetting(){
     const owned = localStorage.getItem('uf_infinity_unlocked') === '1';
     const enabled = localStorage.getItem('uf_infinity_enabled') === '1';
-    if(infinityBtn) infinityBtn.textContent = owned ? ('∞ Infinity Drop: '+(enabled?'ON':'OFF')) : '∞ Unlock Infinity — 100,000,000 coins';
-    if(infinityStatus) infinityStatus.textContent = owned ? 'Press G to toggle Infinity Mode (god mode). Toggle the ultra-rare drop below.' : 'One-time unlock: 100,000,000 in-game coins. No real money.';
+    if(infinityBtn) infinityBtn.textContent = owned ? ('∞ Infinity Drop: '+(enabled?'ON':'OFF')) : '∞ Unlock Infinity — 10,000,000 coins';
+    if(infinityStatus) infinityStatus.textContent = owned ? 'Press G to toggle Infinity Mode (god mode). Toggle the ultra-rare drop below.' : 'One-time unlock: 10,000,000 in-game coins. No real money.';
   }
   if(infinityBtn) infinityBtn.onclick = () => {
     SFX.uiClick();
     const owned = localStorage.getItem('uf_infinity_unlocked') === '1';
     if(!owned){
-      if(!spendCoins(100000000)){ if(infinityStatus) infinityStatus.textContent='Not enough coins. You need 100,000,000.'; return; }
+      if(!spendCoins(10000000)){ if(infinityStatus) infinityStatus.textContent='Not enough coins. You need 10,000,000.'; return; }
       localStorage.setItem('uf_infinity_unlocked','1');
       localStorage.setItem('uf_infinity_enabled','1');
     } else {
@@ -1949,7 +1964,7 @@ function openSettingsModal(){
       <button id="glitchToggleBtn" style="width:100%; margin-bottom:6px;">🌀 Glitch Effects: ON</button>
       <button id="wingmanTestBtn" style="width:100%; margin-bottom:6px;">✈ Wingman Test: OFF</button>
       <div style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">Experimental: starts a normal run with two AI wingmen. OFF by default; does not affect skins or aircraft stats.</div>
-      <button id="infinityToggleBtn" style="width:100%; margin-bottom:6px;">∞ Unlock Infinity — 100,000,000 coins</button>
+      <button id="infinityToggleBtn" style="width:100%; margin-bottom:6px;">∞ Unlock Infinity — 10,000,000 coins</button>
       <div id="infinityStatus" style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">One-time unlock. No real money.</div>
       <div style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">Turns off screen-inversion/flicker visuals from high-corruption waves. Recommended if you're sensitive to flashing effects.</div>
       <button id="openKeybindsBtn" style="width:100%; margin-bottom:10px;">🎹 Key Bindings</button>
@@ -9745,9 +9760,9 @@ function openDonateScreen(onDone){
       <div style="font-size:11px; color:#8cf; margin-bottom:10px;">Your balance: 🪙<span id="donFromCoins"></span> 💵<span id="donFromCash"></span> 🐔<span id="donFromNuggets"></span></div>
       <input id="donTarget" placeholder="Recipient callsign" maxlength="12" style="width:100%; box-sizing:border-box; margin-bottom:8px; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
       <div style="display:flex; gap:6px; margin-bottom:8px;">
-        <input id="donCoins" type="number" min="0" max="1000000000" step="1" value="0" placeholder="🪙 Coins" title="Coins (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
-        <input id="donCash" type="number" min="0" max="1000000000" step="1" value="0" placeholder="💵 Cash" title="Cash (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
-        <input id="donNuggets" type="number" min="0" max="1000000000" step="1" value="0" placeholder="🐔 Nuggets" title="Nuggets (max 1 billion)" style="width:34%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donCoins" type="number" min="0" max="100000000" step="1" value="0" placeholder="🪙 Coins" title="Coins (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donCash" type="number" min="0" max="100000000" step="1" value="0" placeholder="💵 Cash" title="Cash (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donNuggets" type="number" min="0" max="100000000" step="1" value="0" placeholder="🐔 Nuggets" title="Nuggets (max 1 billion)" style="width:34%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
       </div>
       <div style="font-size:9px;color:#789;margin:-3px 0 7px;">up to 1,000,000,000 of each currency per gift</div>
       <div id="donStatus" style="font-size:10px; color:#f88; min-height:14px; margin-bottom:8px;"></div>
@@ -9780,7 +9795,7 @@ function openDonateScreen(onDone){
       return raw === '' ? 0 : Number(raw);
     });
     const [coins,cash,nuggets] = rawAmounts;
-    const maxGiftAmount = 1000000000;
+    const maxGiftAmount = 100000000;
 
     if(!currentUser){
       statusEl.style.color = '#8cf'; statusEl.textContent = 'You need an account to donate...';
@@ -9989,6 +10004,68 @@ if(document.getElementById('wrap')){
 // hey claude, just a reminder that, um... can you fix the resolution js file to fix mobile scaling and than you cam enter it on mobile, also the menu buttons, please dont stack them together
 // same for you chatgpt.
 </script>
+
+<script>
+/* Hidden, read-only diagnostics panel. Ctrl+Shift+Z toggles it. */
+(() => {
+  let panel = null;
+  let refreshHandle = null;
+  function readout(label, value) {
+    return '<div class="debugStat"><b>' + label + '</b><span>' + String(value) + '</span></div>';
+  }
+  function refreshDebugPanel() {
+    if (!panel) return;
+    const playerState = typeof player !== 'undefined' && player ? player : null;
+    const hp = playerState ? (Math.round(playerState.hp) + ' / ' + playerState.maxHp) : 'n/a';
+    const stats = panel.querySelector('#ufDebugStats');
+    if (!stats) return;
+    stats.innerHTML =
+      readout('GAME STATE', typeof running !== 'undefined' && running ? 'RUNNING' : 'MENU / PAUSED') +
+      readout('MODE', typeof gameMode !== 'undefined' ? gameMode : 'n/a') +
+      readout('WAVE', typeof wave !== 'undefined' ? wave : 'n/a') +
+      readout('SCORE', typeof score !== 'undefined' ? Number(score).toLocaleString() : 'n/a') +
+      readout('PLAYER HP', hp) +
+      readout('ENEMIES', typeof enemies !== 'undefined' ? enemies.length : 'n/a') +
+      readout('PLAYER BULLETS', typeof bullets !== 'undefined' ? bullets.length : 'n/a') +
+      readout('FRAME', typeof frame !== 'undefined' ? frame : 'n/a') +
+      readout('GOD MODE', typeof godMode !== 'undefined' && godMode ? 'ON' : 'OFF') +
+      readout('DEV MODE', typeof devMode !== 'undefined' && devMode ? 'ON' : 'OFF') +
+      readout('ACCOUNT', typeof currentUser !== 'undefined' && currentUser ? 'SIGNED IN' : 'SIGNED OUT');
+  }
+  function closeDebugPanel() {
+    if (refreshHandle) { clearInterval(refreshHandle); refreshHandle = null; }
+    if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+    panel = null;
+  }
+  function toggleDebugPanel() {
+    if (panel) { closeDebugPanel(); return; }
+    panel = document.createElement('section');
+    panel.id = 'ufDebugPanel';
+    panel.setAttribute('role','dialog');
+    panel.setAttribute('aria-label','Undefined Fighter debug diagnostics');
+    panel.innerHTML =
+      '<h2>🐟 undefined fighter / debug</h2>' +
+      '<div style="color:#789">read-only runtime diagnostics · ctrl + shift + z to close</div>' +
+      '<div class="debugGrid" id="ufDebugStats"></div>' +
+      '<div class="debugActions"><button type="button" id="ufDebugRefresh">REFRESH</button>' +
+      '<button type="button" id="ufDebugClose">CLOSE</button></div>';
+    document.body.appendChild(panel);
+    panel.querySelector('#ufDebugRefresh').onclick = refreshDebugPanel;
+    panel.querySelector('#ufDebugClose').onclick = closeDebugPanel;
+    refreshDebugPanel();
+    refreshHandle = setInterval(refreshDebugPanel, 500);
+  }
+  window.addEventListener('keydown', event => {
+    if (event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey &&
+        event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleDebugPanel();
+    }
+  }, true);
+})();
+</script>
+
 <script src="texture-gallery.js"></script>
 </body>
 </html>
