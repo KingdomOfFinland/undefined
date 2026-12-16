@@ -10076,6 +10076,9 @@ window.__ufDevEval = async code => {
     if(typeof value === 'string') return value;
     try { return JSON.stringify(value); } catch(e) { return String(value); }
   }).join(' '));
+  // Any use of arbitrary JavaScript is treated as a debug-modified run.
+  cheatFlagged = true;
+  cheatReason = 'DEBUG JAVASCRIPT CONSOLE USED';
   try {
     const result = await eval(code);
     let value;
