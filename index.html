@@ -901,7 +901,7 @@
   window.__sendDonation = async function(fromName, toName, coins, cash, nuggets){
     try{
       // Hard client-side guard: each currency in one gift is capped at 1 billion.
-      const MAX_GIFT_AMOUNT = 100000000;
+      const MAX_GIFT_AMOUNT = 1000000000;
       const amounts = [coins, cash, nuggets].map(v => Number(v));
       if(amounts.some(v => !Number.isSafeInteger(v) || v < 0 || v > MAX_GIFT_AMOUNT) ||
          amounts.every(v => v === 0)){
@@ -9760,9 +9760,9 @@ function openDonateScreen(onDone){
       <div style="font-size:11px; color:#8cf; margin-bottom:10px;">Your balance: 🪙<span id="donFromCoins"></span> 💵<span id="donFromCash"></span> 🐔<span id="donFromNuggets"></span></div>
       <input id="donTarget" placeholder="Recipient callsign" maxlength="12" style="width:100%; box-sizing:border-box; margin-bottom:8px; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
       <div style="display:flex; gap:6px; margin-bottom:8px;">
-        <input id="donCoins" type="number" min="0" max="100000000" step="1" value="0" placeholder="🪙 Coins" title="Coins (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
-        <input id="donCash" type="number" min="0" max="100000000" step="1" value="0" placeholder="💵 Cash" title="Cash (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
-        <input id="donNuggets" type="number" min="0" max="100000000" step="1" value="0" placeholder="🐔 Nuggets" title="Nuggets (max 1 billion)" style="width:34%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donCoins" type="number" min="0" max="1000000000" step="1" value="0" placeholder="🪙 Coins" title="Coins (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donCash" type="number" min="0" max="1000000000" step="1" value="0" placeholder="💵 Cash" title="Cash (max 1 billion)" style="width:33%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
+        <input id="donNuggets" type="number" min="0" max="1000000000" step="1" value="0" placeholder="🐔 Nuggets" title="Nuggets (max 1 billion)" style="width:34%; box-sizing:border-box; padding:6px; font-family:inherit; background:#031117; color:#cdeaff; border:1px solid #145;">
       </div>
       <div style="font-size:9px;color:#789;margin:-3px 0 7px;">up to 1,000,000,000 of each currency per gift</div>
       <div id="donStatus" style="font-size:10px; color:#f88; min-height:14px; margin-bottom:8px;"></div>
@@ -9795,7 +9795,7 @@ function openDonateScreen(onDone){
       return raw === '' ? 0 : Number(raw);
     });
     const [coins,cash,nuggets] = rawAmounts;
-    const maxGiftAmount = 100000000;
+    const maxGiftAmount = 1000000000;
 
     if(!currentUser){
       statusEl.style.color = '#8cf'; statusEl.textContent = 'You need an account to donate...';
