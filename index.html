@@ -1063,6 +1063,7 @@
     <button id="playBtn">▶ PLAY</button>
     <button id="skinsBtnStart">SKINS</button>
     <button id="achievementsBtn">🏆 ACHIEVEMENTS</button>
+    <button id="bossArchiveBtn">👾 BOSS ARCHIVE</button>
     <button id="dailyBtn">🎁 DAILY</button>
     <button id="settingsBtn">⚙ SETTINGS</button>
     <div id="authBar">
@@ -3211,6 +3212,9 @@ const ENEMY_SKINS = {
   glitch_entity: [
     { id:'default', name:'Glitch Entity', unlock:{type:'default'}, draw(ctx,e){ drawModernMob(ctx,e,'glitch_entity','#1a0a1a','#ff2bff'); } },
   ],
+  hacker_boss: [
+    { id:'default', name:'The Hacker', unlock:{type:'default'}, draw(ctx,e){ drawModernMob(ctx,e,'spaceship','#07170f','#39ff88'); } },
+  ],
   nexus_core: [
     { id:'default', name:'Nexus Core', unlock:{type:'default'}, draw(ctx,e){ drawModernMob(ctx,e,'nexus_core','#3a2a0a','#ffb428'); } },
   ],
@@ -4439,7 +4443,31 @@ function maybeDropPowerup(e){
   }
 }
  
+function getBossArchive(){try{return JSON.parse(localStorage.getItem('uf_boss_archive')||'{}')||{};}catch(err){return {};}}
+function recordBossDefeat(e){
+  if(!e||!e.isHackerBoss)return;
+  const a=getBossArchive(),o=a.hacker||{count:0};
+  a.hacker={defeated:true,count:(o.count||0)+1,lastWave:wave,bestWave:Math.max(o.bestWave||0,wave),lastDefeatedAt:Date.now()};
+  localStorage.setItem('uf_boss_archive',JSON.stringify(a));
+}
+function openBossArchiveModal(){
+  const wrap=document.getElementById('wrap');if(!wrap)return;
+  const old=document.getElementById('bossArchiveModal');if(old)old.remove();
+  const e=getBossArchive().hacker,m=document.createElement('div');m.id='bossArchiveModal';
+  m.style.cssText='position:absolute;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,5,10,.94);font-family:Courier New,monospace;color:#c9f7ff;text-align:center;';
+  m.innerHTML=`<div style="width:min(440px,100%);padding:24px 20px;border:2px solid #39ff88;background:linear-gradient(145deg,#071b13,#06101a);box-shadow:0 0 24px rgba(57,255,136,.25);">
+  <div style="font-size:11px;letter-spacing:3px;color:#39ff88;">UNDEFINED FIGHTER // DATABASE</div><h2 style="margin:14px 0;color:#7dffae;">BOSS ARCHIVE</h2>
+  <div style="border:1px solid #246b45;background:#06130d;padding:16px;margin:12px 0;"><div style="font-size:20px;color:#39ff88;">THE HACKER</div>
+  <div style="font-size:11px;color:#9bc9ad;margin-top:8px;">${e&&e.defeated?'STATUS: DEFEATED':'STATUS: UNKNOWN'}</div>
+  <div style="font-size:12px;margin-top:10px;">${e&&e.defeated?'Defeats: '+e.count+'<br>Highest wave defeated: '+e.bestWave+'<br>Last encounter: wave '+e.lastWave:'No confirmed defeats recorded.'}</div>
+  <div style="font-size:10px;color:#6c9b7c;margin-top:10px;">Threat class: SYSTEM INTRUSION</div></div><button id="bossArchiveClose">CLOSE</button></div>`;
+  wrap.appendChild(m);m.querySelector('#bossArchiveClose').onclick=()=>{SFX.uiClick();m.remove();};
+}
 function awardKillCoins(e){
+  if(e.isHackerBoss){
+    addCash(250000);recordBossDefeat(e);
+    const c=document.getElementById('wavecall');if(c){c.textContent='SYSTEM RESTORED — HACKER DEFEATED — +250,000 CASH';c.style.opacity=1;setTimeout(()=>{c.style.opacity=0;},3200);}
+  }
   if(e.isSecretEncounter && !secretUfoRewardClaimed){
     secretUfoRewardClaimed = true;
     addCoins(250);
@@ -4908,6 +4936,35 @@ function showGlitchCutscene(){
     title.style.animation = 'gc-flicker .16s steps(2) 5';
   }, 14600));
 }
+function showHackerCutscene(){
+  if(glitchCutsceneActive)return;
+  glitchCutsceneActive=true;glitchBossMusicActive=false;MUSIC.setScene('glitch');
+  const wrap=document.getElementById('wrap');if(!wrap){glitchCutsceneActive=false;return;}
+  const old=document.getElementById('hackerCutscene');if(old)old.remove();
+  const o=document.createElement('div');o.id='hackerCutscene';
+  o.style.cssText='position:absolute;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:#020b07;font-family:Courier New,monospace;text-align:center;color:#d8ffe5;';
+  o.innerHTML=`<style>
+  #hackerCutscene .card{width:100%;max-width:540px;padding:30px 22px;border:2px solid #39ff88;background:linear-gradient(145deg,#052313,#030a12);box-shadow:0 0 28px rgba(57,255,136,.38);animation:hin .65s ease both}
+  #hackerCutscene .k{font-size:10px;letter-spacing:3px;color:#69ffad;margin-bottom:16px}
+  #hackerCutscene .t{font-size:clamp(25px,6vw,43px);color:#39ff88;text-shadow:0 0 14px #39ff88;margin:10px 0;animation:hf .2s steps(2) 4}
+  #hackerCutscene .msg{min-height:56px;font-size:13px;line-height:1.8;color:#c9f7d8;margin:16px 0 20px;white-space:pre-line}
+  #hackerCutscene button{padding:11px 24px;background:#0b2b19;color:#caffdc;border:1px solid #39ff88;font-family:inherit;font-weight:bold;letter-spacing:1px}
+  @keyframes hin{from{opacity:0;transform:scale(.94);filter:blur(7px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+  @keyframes hf{0%,100%{opacity:1}25%{opacity:.5}50%{opacity:1}75%{opacity:.7}}</style>
+  <div class="card"><div class="k" id="hk">INCOMING CONNECTION</div><div class="t" id="ht">UNKNOWN USER</div>
+  <div class="msg" id="hm">Scanning network...</div><button id="hs">SKIP INTRO »</button></div>`;
+  wrap.appendChild(o);
+  const k=o.querySelector('#hk'),t=o.querySelector('#ht'),m=o.querySelector('#hm'),b=o.querySelector('#hs'),timers=[];let done=false;
+  const finish=()=>{if(done)return;done=true;timers.forEach(clearTimeout);o.remove();glitchCutsceneActive=false;glitchBossMusicActive=true;};
+  b.onclick=()=>{SFX.uiClick();finish();};
+  const stage=(d,a,h,c)=>timers.push(setTimeout(()=>{if(done||!o.isConnected)return;k.textContent=a;t.textContent=h;m.textContent=c;t.style.animation='none';void t.offsetWidth;t.style.animation='hf .2s steps(2) 4';},d));
+  stage(0,'INCOMING CONNECTION','UNKNOWN USER','Scanning the combat network...');
+  stage(1700,'SECURITY ALERT // 0x401','UNAUTHORIZED ACCESS','A remote operator has seized control of hostile systems.');
+  stage(3600,'IDENTITY CONFIRMED','THE HACKER','“Your defenses are now my playground.”');
+  stage(5500,'PILOT // OPEN CHANNEL','PLAYER','“Get out of my system.”');
+  stage(7200,'REMOTE OPERATOR // RESPONSE','THE HACKER','“MAKE ME.”');
+  timers.push(setTimeout(()=>{if(done||!o.isConnected)return;k.textContent='HOSTILE PROCESS DETECTED';t.textContent='SYSTEM OVERRIDE';m.textContent='All weapons hot. Remove the intruder.';b.textContent='ENGAGE »';},8900));
+}
 function spawnEnemy(type){
   const isSecretUfo = type==='secret_ufo';
   const base = { type: isSecretUfo ? 'ufo' : type, x: rand(60,W-60), y: -50, hp:1, maxHp:1, alive:true,
@@ -4941,6 +4998,8 @@ function spawnEnemy(type){
       fireCd: rand(55,85), shieldHp:5318008, shieldMax:5318008, shieldHitTimer:0,
       noShieldRegen:true, immuneKamikaze:true, isBoss:true, isGlitchBoss:true,
       summonCd:240, healCd:60, contactDamage:100 });
+  } else if(type==='hacker_boss'){
+    Object.assign(base,{hp:500000,maxHp:500000,w:104,h:76,speed:0.55,scoreVal:100000,fireCd:90,shieldHp:0,shieldMax:0,isBoss:true,isHackerBoss:true,bossPhase:1,missileCd:220,contactDamage:12});
   } else if(type==='nexus_core'){
     // BOSS: Rapid fire like Bandkanon
     Object.assign(base,{ hp:567, maxHp:567, w:52,h:52, speed:1.2, scoreVal:1500,
@@ -4987,12 +5046,9 @@ function spawnEnemy(type){
       pinMissileCd: rand(180,260), isBoss:true });
   }
   // Give the Glitch Entity a deliberate entrance: centered and fully on-screen.
-  if(base.isGlitchBoss){
-    base.x = W / 2;
-    base.y = 90;
-  }
-  // Difficulty scaling applies to ordinary enemies, not the Glitch Entity's fixed mythic stats.
-  if(!base.isGlitchBoss && currentDifficulty.hpMult !== 1){
+  if(base.isGlitchBoss || base.isHackerBoss){base.x=W/2;base.y=90;}
+  // Mythic boss hulls are fixed; difficulty scaling applies to the remaining enemies.
+  if(!base.isGlitchBoss && !base.isHackerBoss && currentDifficulty.hpMult !== 1){
     base.hp = Math.round(base.hp * currentDifficulty.hpMult);
     base.maxHp = Math.round(base.maxHp * currentDifficulty.hpMult);
     if(base.shieldHp !== undefined){
@@ -5002,6 +5058,7 @@ function spawnEnemy(type){
   }
   enemies.push(base);
   if(base.isGlitchBoss) showGlitchCutscene();
+  if(base.isHackerBoss) showHackerCutscene();
 }
  
 function waveComposition(w){
@@ -5028,6 +5085,8 @@ function waveComposition(w){
   if(w===208) list.push('phantom_carrier');
   if(w===216) list.push('void_sentinel');
   if(w>=100 && w%100===0) list.push('mothership');
+  // Recurring Hacker encounter: waves 150, 350, 550...
+  if(w>=150 && (w-150)%200===0) list.push('hacker_boss');
   if(w>=10 && w%10===0) list.push('core2duo');
 
   return list;
@@ -5819,6 +5878,18 @@ function updateEnemies(){
         if(damagePlayer(20)){ shakeT=Math.max(shakeT,12); SFX.playerHit(); }
         else SFX.shieldBlock();
       }
+    }
+    else if(e.type==='hacker_boss'){
+      if(e.y<145)e.y+=e.speed;
+      e.x=clamp(e.x+Math.sin(e.phase*.22)*(e.bossPhase===3?1.8:1),e.w/2,W-e.w/2);
+      const p=e.hp<=e.maxHp*.33?3:e.hp<=e.maxHp*.66?2:1;
+      if(p>e.bossPhase){e.bossPhase=p;e.fireCd=18;spawnParticles(e.x,e.y,'#39ff88',30,6,4);SFX.waveStart();const c=document.getElementById('wavecall');if(c){c.textContent=p===2?'HACKER PHASE 2 — FIREWALL BREACHED':'HACKER PHASE 3 — SYSTEM OVERRIDE';c.style.opacity=1;setTimeout(()=>{c.style.opacity=0;},2200);}}
+      if(empPulseT<=0)e.fireCd--;
+      if(e.fireCd<=0){e.fireCd=p===3?46:p===2?68:92;SFX.enemyShoot();const a0=Math.atan2(player.y-e.y,player.x-e.x),n=p===3?7:p===2?5:3,sp=p===3?.19:p===2?.16:.13;
+        for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*sp;enemyBullets.push({x:e.x,y:e.y+18,vx:Math.cos(a)*(p===3?6.2:5.2),vy:Math.sin(a)*(p===3?6.2:5.2),w:5,h:5,side:'enemy',dmg:p===3?8:6});}}
+      if(p===3){e.missileCd--;if(e.missileCd<=0){e.missileCd=260;SFX.missileLaunch();for(const off of [-28,28])missiles.push(makeMissile({x:e.x+off,y:e.y+20,vx:off*.025,vy:3,side:'enemy',speed:3.8,turn:.035,life:260,w:5,h:10,spawnGrace:18},false));}}
+      e.contactCd=(e.contactCd||0)-1;
+      if(Math.hypot(player.x-e.x,player.y-e.y)<55&&e.contactCd<=0&&!player.immuneT){e.contactCd=70;if(damagePlayer(12)){shakeT=Math.max(shakeT,8);SFX.playerHit();}else SFX.shieldBlock();}
     }
     else if(e.type==='nexus_core'){
       // Bandkanon-style boss: absurdly fast fire rate, minimal movement
@@ -7286,6 +7357,13 @@ function drawGlitchBossHud(){
   ctx.restore();
 }
 
+function drawHackerBossHud(){
+  const b=enemies.find(e=>e.alive&&e.isHackerBoss);if(!b)return;
+  const w=Math.min(W-48,560),x=(W-w)/2,y=42,p=clamp(b.hp/b.maxHp,0,1);ctx.save();
+  ctx.fillStyle='rgba(0,12,6,.9)';ctx.fillRect(x-12,y-22,w+24,55);ctx.strokeStyle=Math.sin(frame*.28)>0?'#39ff88':'#baffd0';ctx.lineWidth=2;ctx.strokeRect(x-12,y-22,w+24,55);
+  ctx.textAlign='center';ctx.font='bold 13px "Courier New",monospace';ctx.fillStyle='#72ffab';ctx.shadowColor='#39ff88';ctx.shadowBlur=9;ctx.fillText('⚠ THE HACKER // PHASE '+b.bossPhase,W/2,y-7);
+  ctx.shadowBlur=0;ctx.fillStyle='#092015';ctx.fillRect(x,y+1,w,10);ctx.fillStyle='#39ff88';ctx.fillRect(x,y+1,w*p,10);ctx.font='10px "Courier New",monospace';ctx.fillStyle='#d7ffe5';ctx.fillText('HP '+Math.ceil(b.hp).toLocaleString()+' / 500,000',W/2,y+31);ctx.restore();
+}
 function render(){
   ctx.save();
   ctx.scale(renderScale, renderScale);
@@ -7312,6 +7390,7 @@ function render(){
   drawLockLine();
   for(const e of enemies) drawEnemy(e);
   drawGlitchBossHud();
+  drawHackerBossHud();
   drawAllies();
   drawBullets();
   drawMissiles();
@@ -7529,7 +7608,7 @@ function tick(){
   updateFlares();
   updateBombs();
   updateEnemies();
-  if(glitchBossMusicActive && !enemies.some(e=>e.alive && e.isGlitchBoss)){
+  if(glitchBossMusicActive && !enemies.some(e=>e.alive && (e.isGlitchBoss || e.isHackerBoss))){
     glitchBossMusicActive = false;
     MUSIC.setScene('game');
   }
@@ -7669,6 +7748,8 @@ function wireStartScreen(){
   if(playBtn) playBtn.onclick = () => { SFX.uiClick(); openModeSelectModal(); };
   const skinsBtn = document.getElementById('skinsBtnStart');
   if(skinsBtn) skinsBtn.onclick = () => { SFX.uiClick(); openSkinsScreen(); };
+  const archiveBtn=document.getElementById('bossArchiveBtn');
+  if(archiveBtn) archiveBtn.onclick=()=>{SFX.uiClick();openBossArchiveModal();};
   const dailyBtnEl = document.getElementById('dailyBtn');
   if(dailyBtnEl){
     dailyBtnEl.onclick = () => {
@@ -7888,6 +7969,7 @@ function showDailyResultModal(streak, reward){
   };
 }
 document.getElementById('achievementsBtn').onclick = () => { SFX.uiClick(); openAchievementsModal(); };
+document.getElementById('bossArchiveBtn').onclick = () => { SFX.uiClick(); openBossArchiveModal(); };
   document.getElementById('dailyBtn').onclick = () => {
   const result = claimDailyBonus();
   if(!result){ SFX.shieldBlock(); return; }
