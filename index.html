@@ -7728,6 +7728,9 @@ document.getElementById('quitPauseBtn').onclick = () => quitPauseToMenu();
 
 // ESC or P toggles pause (keyboard). Ignored while dying/not running.
 window.addEventListener('keydown', (e) => {
+  // While the debug menu is open, P is available for typing in its console
+  // and must not trigger the game's pause toggle.
+  if(e.key.toLowerCase() === 'p' && document.getElementById('ufDebugPanel')) return;
   if(e.key === 'Escape' || e.key.toLowerCase() === 'p'){
     if(running && dyingTimer<=0){ e.preventDefault(); togglePause(); }
   }
