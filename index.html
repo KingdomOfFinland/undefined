@@ -4934,8 +4934,10 @@ function spawnEnemy(type){
     Object.assign(base,{ hp:173, maxHp:173, w:56,h:36, speed:0.55, scoreVal:450,
       fireCd: rand(60,110), shieldHp:346, shieldMax:346, shieldHitTimer:0 });
   } else if(type==='glitch_entity'){
-    // SECRET MYTHIC BOSS: enormous finite shield and hull; never regenerates.
-    Object.assign(base,{ hp:10000000, maxHp:10000000, w:76,h:76, speed:0.65, scoreVal:100000,
+    // Random encounters use a reduced hull; manually spawned encounters keep the full mythic hull.
+    const randomGlitchSpawn = arguments.length > 1 && arguments[1] === 'random';
+    const glitchHp = randomGlitchSpawn ? 100000 : 10000000;
+    Object.assign(base,{ hp:glitchHp, maxHp:glitchHp, w:76,h:76, speed:0.65, scoreVal:100000,
       fireCd: rand(55,85), shieldHp:5318008, shieldMax:5318008, shieldHitTimer:0,
       noShieldRegen:true, immuneKamikaze:true, isBoss:true, isGlitchBoss:true,
       summonCd:240, healCd:60, contactDamage:100 });
@@ -5562,8 +5564,8 @@ function updateEnemies(){
   // spawn logic — interval shrinks as waves climb, so later waves feel denser
   spawnTimer--;
   if(spawnQueue.length && spawnTimer<=0){
-    // 0.00001% roll on each natural spawn event. It can replace that spawn.
-    if(Math.random() < 0.0000001) spawnEnemy('glitch_entity');
+    // 0.001% roll on each natural spawn event. Random encounters have reduced hull HP.
+    if(Math.random() < 0.00001) spawnEnemy('glitch_entity','random');
     else spawnEnemy(spawnQueue.shift());
     spawnTimer = Math.max(6, Math.round((40 - Math.floor(wave/8)) / currentDifficulty.spawnRateMult));
   }
