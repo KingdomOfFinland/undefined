@@ -6123,8 +6123,9 @@ function updateCollisions(){
         const weaponDamage=1+getUpgradeBonus('upg_bulletdamage');
         const ammo=AMMO_TYPES.find(a=>a.id===(b.ammoType||'standard'))||AMMO_TYPES[0];
         const rawDamage=(player.overchargeT>0 ? 16 : 8)*potionDamage*weaponDamage*ammo.damage;
-        if(ammo.id==='ap') e.hp-=rawDamage; // armor-piercing rounds pass through shields
-        else damageEnemy(e,rawDamage);
+        let dead;
+        if(ammo.id==='ap'){ e.hp-=rawDamage; dead=e.hp<=0; } // armor-piercing rounds pass through shields
+        else dead=damageEnemy(e,rawDamage);
         b.dead = true;
         spawnParticles(b.x,b.y,ammo.color,ammo.id==='explosive'?10:5,ammo.id==='explosive'?3:2);
         if(ammo.id==='explosive'){
