@@ -10196,6 +10196,15 @@ window.__ufDevEval = async code => {
       event.stopPropagation();
       toggleDebugPanel();
     }
+    // Ctrl+Shift+Space opens the debug panel and jumps straight to the JS console.
+    if (event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey &&
+        (event.code === 'Space' || event.key === ' ')) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!panel) toggleDebugPanel();
+      const consoleInput = panel && panel.querySelector('#ufJsConsoleInput');
+      if (consoleInput) consoleInput.focus();
+    }
   }, true);
 })();
 </script>
