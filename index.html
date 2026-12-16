@@ -4396,7 +4396,8 @@ const POWERUP_TYPES = [
   { id:'backup',       weight:0.1, color:'#4ecdc4', glyph:'B', label:'BACKUP' },
   { id:'firerate',     weight:13, color:'#ff6b3d', glyph:'>', label:'FIRE RATE+' },
   { id:'infinity',     weight:0, color:'#ffffff', glyph:'∞', label:'INFINITY' },
-  { id:'widerange',    weight:13, color:'#3dffb3', glyph:'W', label:'WIDE RANGE' }
+  { id:'widerange',    weight:13, color:'#3dffb3', glyph:'W', label:'WIDE RANGE' },
+  { id:'brewcrystal',   weight:3, color:'#b388ff', glyph:'◆', label:'BREWING CRYSTAL' }
 ];
  
 // LOADOUT CUSTOMIZATION — player can turn off specific powerup types from
@@ -4437,6 +4438,8 @@ function maybeDropPowerup(e){
     powerups.push({x:e.x,y:e.y,vy:1.3,type:'infinity',life:900,phase:rand(0,Math.PI*2)});
     return;
   }
+  // Rare crafting material drop, independent of the normal combat power-up.
+  if(Math.random()<0.075){powerups.push({x:e.x+rand(-12,12),y:e.y,vy:1.15,type:'brewcrystal',life:600,phase:rand(0,Math.PI*2)});}
   const chance = e.scoreVal>=250 ? 0.4 : 0.18;
   if(Math.random() < chance){
     powerups.push({ x:e.x, y:e.y, vy:1.3, type: pickPowerupType(), life:600, phase: rand(0,Math.PI*2) });
@@ -4515,6 +4518,7 @@ function applyPowerup(type){
     case 'widerange': player.wideRangeT = 480; break;
     case 'firerate': player.fireRateT = 480; break;
     case 'infinity': player.infinityT = 1200; player.immuneT = Math.max(player.immuneT,1200); player.infinityAmmo = true; player.rapidFireT = 1200; player.spreadT = 1200; player.fireRateT = 1200; break;
+    case 'brewcrystal': changeBrewCount('crystal',1); break;
   }
 }
  
@@ -4586,6 +4590,9 @@ function updatePowerupTimers(){
   if(player.corruptionPurgeT>0) player.corruptionPurgeT--;
   if(player.corruptionPurgeAbilityCd>0) player.corruptionPurgeAbilityCd--;
   if(player.immuneT>0) player.immuneT--;
+  if(player.strengthT>0) player.strengthT--;
+  if(player.focusT>0) player.focusT--;
+  if(player.luckT>0) player.luckT--;
   if(player.infinityT>0){ player.infinityT--; if(player.infinityT<=0) player.infinityAmmo=false; }
   if(player.immuneAbilityCd>0) player.immuneAbilityCd--;
   if(player.shapeshiftT>0){
@@ -5127,6 +5134,7 @@ function startWave(w){
 function tryFireGun(){
   if(player.fireCd>0 && !player.infinityMode) return;
   let cd = player.infinityMode ? 0 : (player.rapidFireT>0 ? 4 : 8);
+  if(player.focusT>0) cd=Math.max(1,Math.round(cd*0.85));
   if(player.fireRateT>0) cd = Math.max(1, Math.round(cd*0.875)); // +12.5% fire rate (power-up)
   if(player.overchargeT>0) cd = Math.max(1, Math.round(cd*0.55)); // Overcharge ability — big fire-rate spike
   cd = Math.max(1, Math.round(cd * (1 - getUpgradeBonus('upg_firerate') - getPerkBonus('firerate')))); // permanent upgrade + temp limited-item perk, stacks
@@ -6037,7 +6045,7 @@ function circleHit(a,b,ra,rb){ return dist(a,b) < ra+rb; }
  
 // Run kill multiplier: +0.1x per 100 kills this run. Persists through a
 // second-chance revive (killsThisRun only resets in resetGame), resets on death.
-function getKillMult(){ return (1 + Math.floor(killsThisRun/100)*0.1) * (1 + getPerkBonus('coinmult')) * (player.immuneT>0 ? 4 : 1); }
+function getKillMult(){ return (1 + Math.floor(killsThisRun/100)*0.1) * (1 + getPerkBonus('coinmult')) * (player.immuneT>0 ? 4 : 1) * (player.luckT>0 ? 8 : 1); }
  
 function addScore(amount){
   killsThisRun++;
@@ -6050,7 +6058,7 @@ function addScore(amount){
     cheatReason = 'DEVTOOLS/HACK USED (single gain > 2000)';
   }
  
-  const finalAmount = Math.round((player.scoreMultT>0 ? amount*2 : amount) * getKillMult());
+  const finalAmount = Math.round((player.scoreMultT>0 ? amount*2 : amount) * getKillMult() * (player.luckT>0 ? 8 : 1));
   scoreLog.push({ delta: finalAmount, ts: now, frame });
   if(scoreLog.length > 50) scoreLog.shift();
  
@@ -6094,7 +6102,8 @@ function updateCollisions(){
     for(const e of enemies){
       if(!e.alive) continue;
       if(circleHit(b,e,4,e.w/2)){
-        const dead = damageEnemy(e, player.overchargeT>0 ? 16 : 8);
+        const potionDamage=player.strengthT>0?(1+(player.strengthPct||0)/100):1;
+        const dead = damageEnemy(e, (player.overchargeT>0 ? 16 : 8)*potionDamage);
         b.dead = true;
         spawnParticles(b.x,b.y,'#4cf',5,2);
         SFX.hit();
@@ -7708,6 +7717,7 @@ async function resetGame(theme){
   empPulseT=0;
   player.nukeCharges=0; player.nukeCd=0; player.nukeAwardedAt=0; player.empT=0;
   player.onFireT=0; player.onFireDmgTick=0;
+  player.strengthT=0; player.strengthPct=0; player.focusT=0; player.luckT=0;
   player.distance=0; player.afterburnerActive=false; player.afterburnerFuel=player.afterburnerMaxFuel;
   document.getElementById('nukecount').textContent = 0;
   bullets=[]; enemyBullets=[]; missiles=[]; enemies=[]; flares=[]; particles=[]; bombs=[]; powerups=[]; allies=[]; gasClouds=[];
@@ -8391,6 +8401,21 @@ function navGamepadTick(){
 }
 navGamepadTick();
  
+// ---------- Brewing: persistent ingredients and crafted combat potions ----------
+const BREW_POTIONS = [
+  ...Array.from({length:9},(_,i)=>({id:'strength_'+(i+1),name:'Strength '+(i+1),desc:'+'+((i+1)*5)+'% weapon damage for 60 seconds.',cost:100*(i+1),crystals:1,kind:'strength',pct:(i+1)*5,color:'#ff765e'})),
+  {id:'focus',name:'Focus',desc:'Improved firing cadence for 60 seconds.',cost:350,crystals:2,kind:'focus',color:'#65caff'},
+  {id:'luck',name:'Luck',desc:'8x score and coin rewards for 45 seconds.',cost:900,crystals:4,kind:'luck',color:'#ffe066'}
+];
+function getBrewInventory(){try{return JSON.parse(localStorage.getItem('uf_brew_inventory')||'{"crystal":0}')||{crystal:0};}catch(e){return {crystal:0};}}
+function setBrewInventory(v){localStorage.setItem('uf_brew_inventory',JSON.stringify(v));}
+function getBrewCount(id){return Math.max(0,parseInt(getBrewInventory()[id]||'0',10)||0);}
+function changeBrewCount(id,delta){const v=getBrewInventory();v[id]=Math.max(0,(parseInt(v[id]||'0',10)||0)+delta);setBrewInventory(v);}
+function getPotionCount(id){return Math.max(0,parseInt(localStorage.getItem('uf_potion_'+id)||'0',10)||0);}
+function changePotionCount(id,delta){localStorage.setItem('uf_potion_'+id,String(Math.max(0,getPotionCount(id)+delta)));}
+function brewPotion(id){const p=BREW_POTIONS.find(x=>x.id===id);if(!p)return false;if(getBrewCount('crystal')<p.crystals||getCoins()<p.cost)return false;changeBrewCount('crystal',-p.crystals);spendCoins(p.cost);changePotionCount(id,1);SFX.powerupPickup();return true;}
+function drinkPotion(id){if(getPotionCount(id)<=0)return false;const p=BREW_POTIONS.find(x=>x.id===id);if(!p)return false;changePotionCount(id,-1);if(p.kind==='strength'){player.strengthPct=p.pct;player.strengthT=3600;}else if(p.kind==='focus'){player.focusT=3600;}else if(p.kind==='luck'){player.luckT=2700;}SFX.powerupPickup();return true;}
+
 // ---------- Player Upgrades (leveled, toggleable, cost doubles per level) ----------
 const PLAYER_BASE_HP = 150;
 const PLAYER_BASE_SPEED = 5.8;
@@ -8887,6 +8912,7 @@ function openSkinsScreen(){
  
   const categories = [
     { key:'upgrades', label:'UPGRADES', upgrades:true },
+    { key:'brewing', label:'BREWING', brewing:true },
     { key:'abilities', label:'ABILITIES', abilities:true },
     { key:'daily', label:'DAILY SHOP', daily:true },
     { key:'blackmarket', label:'BLACK MARKET', blackmarket:true },
@@ -9172,6 +9198,24 @@ function openSkinsScreen(){
     const equipped = getEquippedSkins();
     const cat = categories.find(c => c.key===activeCat);
  
+    if(cat.brewing){
+      const stock = document.createElement('div');
+      stock.style.cssText='grid-column:1/-1;color:#9cf;font-size:12px;padding:8px;text-align:center;border:1px solid #245;background:#04121a;';
+      stock.textContent='🧪 CRYSTALS: '+getBrewCount('crystal')+'  |  🧪 BREW POTIONS, THEN DRINK DURING A RUN';
+      gridEl.appendChild(stock);
+      BREW_POTIONS.forEach(p=>{
+        const card=document.createElement('div');card.className='skinCard';card.style.padding='10px';
+        const icon=document.createElement('div');icon.style.cssText='width:42px;height:42px;margin:0 auto 6px;border-radius:50%;background:'+p.color+';box-shadow:0 0 12px '+p.color+';';card.appendChild(icon);
+        const name=document.createElement('div');name.className='skinName';name.textContent=p.name+' ×'+getPotionCount(p.id);card.appendChild(name);
+        const desc=document.createElement('div');desc.style.cssText='font-size:9px;color:#9cd;margin-top:3px;';desc.textContent=p.desc;card.appendChild(desc);
+        const recipe=document.createElement('div');recipe.className='skinReq';recipe.textContent='🪙 '+p.cost+' + 💎 '+p.crystals+' CRYSTAL(S) — BREW';card.appendChild(recipe);
+        const brew=document.createElement('button');brew.textContent='BREW';brew.style.cssText='width:100%;margin-top:5px;font-size:10px;';brew.disabled=getBrewCount('crystal')<p.crystals||getCoins()<p.cost;brew.onclick=(ev)=>{ev.stopPropagation();if(brewPotion(p.id)){renderCurrency();renderGrid();}else SFX.shieldBlock();};card.appendChild(brew);
+        const drink=document.createElement('button');drink.textContent='DRINK ('+getPotionCount(p.id)+')';drink.style.cssText='width:100%;margin-top:4px;font-size:10px;';drink.disabled=getPotionCount(p.id)<=0;drink.onclick=(ev)=>{ev.stopPropagation();if(drinkPotion(p.id)){renderGrid();}else SFX.shieldBlock();};card.appendChild(drink);
+        gridEl.appendChild(card);
+      });
+      return;
+    }
+
     if(cat.upgrades){
       UPGRADE_DEFS.forEach(up => {
         const lvl = getUpgradeLevel(up.id);
