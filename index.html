@@ -6061,7 +6061,7 @@ function addScore(amount){
     cheatReason = 'DEVTOOLS/HACK USED (single gain > 2000)';
   }
  
-  const finalAmount = Math.round((player.scoreMultT>0 ? amount*2 : amount) * getKillMult() * (player.luckT>0 ? 8 : 1));
+  const finalAmount = Math.round((player.scoreMultT>0 ? amount*2 : amount) * getKillMult());
   scoreLog.push({ delta: finalAmount, ts: now, frame });
   if(scoreLog.length > 50) scoreLog.shift();
  
