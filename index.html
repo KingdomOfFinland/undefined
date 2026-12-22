@@ -1148,8 +1148,13 @@ function applyGfxPreset(id){
   localStorage.setItem('uf_gfx_star_stride',String(preset.starStride));
   setResScalePref(preset.scale);
   fitCanvasToScreen();
+  updateGraphicsMenuBtnLabel();
 }
-function markGfxCustom(){ localStorage.setItem('uf_gfx_preset','custom'); }
+function markGfxCustom(){ localStorage.setItem('uf_gfx_preset','custom'); updateGraphicsMenuBtnLabel(); }
+function updateGraphicsMenuBtnLabel(){
+  const btn=document.getElementById('graphicsMenuBtn');
+  if(btn) btn.textContent='🎮 Graphics: '+getGfxPresetLabel();
+}
 function gfxParticlesEnabled(){ return localStorage.getItem('uf_gfx_particles')!=='0'; }
 function gfxEffectsEnabled(){ return localStorage.getItem('uf_gfx_effects')!=='0'; }
 function gfxStarStride(){ return Math.max(1,Math.min(4,Number(localStorage.getItem('uf_gfx_star_stride'))||1)); }
@@ -2019,6 +2024,7 @@ function openGraphicsModal(){
   const refresh=()=>{
     const presetLabel=overlay.querySelector('#gfxPresetLabel');
     if(presetLabel) presetLabel.textContent='PRESET: '+getGfxPresetLabel();
+    updateGraphicsMenuBtnLabel();
     overlay.querySelectorAll('.gfxPresetBtn').forEach(btn=>{
       const active=btn.dataset.preset===localStorage.getItem('uf_gfx_preset');
       btn.style.outline=active?'2px solid #0ff':'none';
