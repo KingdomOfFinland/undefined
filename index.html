@@ -1126,6 +1126,34 @@ const RES_SCALE_STEPS = [
 function getResScalePref(){ return localStorage.getItem('uf_resscale') || '100'; }
 function setResScalePref(id){ localStorage.setItem('uf_resscale', id); }
 function getResScaleDef(id){ return RES_SCALE_STEPS.find(s => s.id===id) || RES_SCALE_STEPS[3]; }
+
+// ---------- Graphics presets ----------
+// Presets change rendering cost only; gameplay simulation and hitboxes stay
+// at the fixed 1366x768 world resolution.
+const GFX_PRESETS = [
+  {id:'shit', label:'💩 SHIT', scale:'50', particles:false, effects:false, starStride:4},
+  {id:'performance', label:'⚡ PERFORMANCE', scale:'50', particles:false, effects:false, starStride:3},
+  {id:'balanced', label:'⚖ BALANCED', scale:'65', particles:true, effects:false, starStride:2},
+  {id:'quality', label:'✨ QUALITY', scale:'80', particles:true, effects:true, starStride:1},
+  {id:'ultra', label:'💎 ULTRA', scale:'100', particles:true, effects:true, starStride:1}
+];
+function getGfxPreset(){ return GFX_PRESETS.find(p=>p.id===localStorage.getItem('uf_gfx_preset')) || null; }
+function getGfxPresetLabel(){ const p=getGfxPreset(); return p ? p.label : 'CUSTOM'; }
+function applyGfxPreset(id){
+  const preset=GFX_PRESETS.find(p=>p.id===id);
+  if(!preset) return;
+  localStorage.setItem('uf_gfx_preset',preset.id);
+  localStorage.setItem('uf_gfx_particles',preset.particles?'1':'0');
+  localStorage.setItem('uf_gfx_effects',preset.effects?'1':'0');
+  localStorage.setItem('uf_gfx_star_stride',String(preset.starStride));
+  setResScalePref(preset.scale);
+  fitCanvasToScreen();
+}
+function markGfxCustom(){ localStorage.setItem('uf_gfx_preset','custom'); }
+function gfxParticlesEnabled(){ return localStorage.getItem('uf_gfx_particles')!=='0'; }
+function gfxEffectsEnabled(){ return localStorage.getItem('uf_gfx_effects')!=='0'; }
+function gfxStarStride(){ return Math.max(1,Math.min(4,Number(localStorage.getItem('uf_gfx_star_stride'))||1)); }
+
 // Display mode: 'fit' (default) shows the whole 1366x768 world, letterboxed
 // with black bars when the screen's aspect ratio doesn't match. 'fill' crops
 // instead of letterboxing — no bars, nothing stretched, just the extra
@@ -1136,14 +1164,18 @@ let renderScale = 1;
 function fitCanvasToScreen(){
   const mode = getDisplayModePref();
   document.body.classList.toggle('fill-mode', mode === 'fill');
-  const availW = window.innerWidth;
-  const availH = window.innerHeight;
+  // Prefer the visual viewport so mobile browser chrome, zoom and split-screen
+  // bounds are respected instead of sizing against the larger layout viewport.
+  const viewport = window.visualViewport;
+  const availW = Math.max(1, Math.floor(viewport ? viewport.width : (document.documentElement.clientWidth || window.innerWidth)));
+  const availH = Math.max(1, Math.floor(viewport ? viewport.height : (document.documentElement.clientHeight || window.innerHeight)));
   // 'fit' = Math.min → whole world visible, may letterbox.
   // 'fill' = Math.max → world overflows one axis, cropped instead of barred.
   const cssScale = mode === 'fill'
     ? Math.max(availW / W, availH / H)
     : Math.max(0.1, Math.min(availW / W, availH / H));
-  const dpr = window.devicePixelRatio || 1;
+  // Cap DPR to avoid enormous backing stores on high-density displays.
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const resMult = getResScaleDef(getResScalePref()).mult;
   renderScale = cssScale * dpr * resMult;
   canvas.width = Math.round(W * renderScale);
@@ -1153,6 +1185,14 @@ function fitCanvasToScreen(){
 }
 window.addEventListener('resize', fitCanvasToScreen);
 window.addEventListener('orientationchange', fitCanvasToScreen);
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', fitCanvasToScreen);
+  window.visualViewport.addEventListener('scroll', fitCanvasToScreen);
+}
+if(window.ResizeObserver){
+  const canvasViewportObserver = new ResizeObserver(fitCanvasToScreen);
+  canvasViewportObserver.observe(document.documentElement);
+}
 fitCanvasToScreen();
  
 // ---------- Sound Engine (procedural, Web Audio — no audio files needed) ----------
@@ -1801,12 +1841,15 @@ function wireSettingsButtons(){
     };
   }
   updateBtnSizeBtnLabel();
+  const gfxMenuBtn = document.getElementById('graphicsMenuBtn');
+  if(gfxMenuBtn) gfxMenuBtn.onclick = () => { SFX.uiClick(); openGraphicsModal(); };
   const resScaleBtn = document.getElementById('resScaleBtn');
   if(resScaleBtn){
     resScaleBtn.onclick = () => {
       SFX.uiClick();
       const idx = RES_SCALE_STEPS.findIndex(s => s.id === getResScalePref());
       setResScalePref(RES_SCALE_STEPS[(idx+1) % RES_SCALE_STEPS.length].id);
+      markGfxCustom();
       updateResScaleBtnLabel();
       fitCanvasToScreen();
     };
@@ -1817,6 +1860,7 @@ function wireSettingsButtons(){
     displayModeBtn.onclick = () => {
       SFX.uiClick();
       setDisplayModePref(getDisplayModePref() === 'fit' ? 'fill' : 'fit');
+      markGfxCustom();
       updateDisplayModeBtnLabel();
       fitCanvasToScreen();
     };
@@ -1949,6 +1993,59 @@ function openModeSelectModal(){
   document.getElementById('modeCancelBtn').onclick = () => { SFX.uiClick(); close(); };
 }
 
+function openGraphicsModal(){
+  const wrap=document.getElementById('wrap');
+  const overlay=document.createElement('div');
+  overlay.id='graphicsOverlay';
+  overlay.style.cssText='position:absolute;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,5,10,.97);overflow:auto;';
+  overlay.innerHTML=`
+    <div style="width:100%;max-width:390px;max-height:100%;overflow:auto;box-sizing:border-box;padding:18px;background:#0a1a22;border:2px solid #145;text-align:center;">
+      <h2 style="font-size:17px;color:#0ff;margin:0 0 6px;">GRAPHICS</h2>
+      <div style="font-size:10px;color:#789;margin-bottom:12px;">Rendering quality only · gameplay resolution stays fixed</div>
+      <div id="gfxPresetLabel" style="font-size:12px;color:#8cf;margin-bottom:8px;">PRESET: ${getGfxPresetLabel()}</div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px;">
+        ${GFX_PRESETS.map(p=>`<button type="button" class="gfxPresetBtn" data-preset="${p.id}" style="padding:9px 5px;font-size:10px;">${p.label}</button>`).join('')}
+      </div>
+      <div style="border-top:1px solid #145;padding-top:10px;text-align:left;">
+        <div style="font-size:10px;color:#8cf;margin-bottom:6px;">CUSTOM TWEAKS</div>
+        <button id="gfxParticlesBtn" type="button" style="width:100%;margin-bottom:7px;"></button>
+        <button id="gfxEffectsBtn" type="button" style="width:100%;margin-bottom:7px;"></button>
+        <button id="gfxResolutionBtn" type="button" style="width:100%;margin-bottom:7px;"></button>
+        <div style="font-size:9px;color:#789;margin-bottom:10px;">Lower render resolution reduces GPU fill-rate. Disabling particles/effects reduces visual workload.</div>
+      </div>
+      <button id="gfxCloseBtn" type="button" style="background:#123;color:#8cf;border:1px solid #145;font-size:11px;padding:7px 16px;box-shadow:none;">CLOSE</button>
+    </div>`;
+  wrap.appendChild(overlay);
+  const refresh=()=>{
+    const presetLabel=overlay.querySelector('#gfxPresetLabel');
+    if(presetLabel) presetLabel.textContent='PRESET: '+getGfxPresetLabel();
+    overlay.querySelectorAll('.gfxPresetBtn').forEach(btn=>{
+      const active=btn.dataset.preset===localStorage.getItem('uf_gfx_preset');
+      btn.style.outline=active?'2px solid #0ff':'none';
+    });
+    overlay.querySelector('#gfxParticlesBtn').textContent='✨ Particles: '+(gfxParticlesEnabled()?'ON':'OFF');
+    overlay.querySelector('#gfxEffectsBtn').textContent='🌌 Extra effects: '+(gfxEffectsEnabled()?'ON':'OFF');
+    overlay.querySelector('#gfxResolutionBtn').textContent='🖥 Render resolution: '+getResScaleDef(getResScalePref()).label;
+  };
+  overlay.querySelectorAll('.gfxPresetBtn').forEach(btn=>btn.onclick=()=>{
+    SFX.uiClick(); applyGfxPreset(btn.dataset.preset); refresh(); updateResScaleBtnLabel();
+  });
+  overlay.querySelector('#gfxParticlesBtn').onclick=()=>{
+    SFX.uiClick(); localStorage.setItem('uf_gfx_particles',gfxParticlesEnabled()?'0':'1'); markGfxCustom(); refresh();
+  };
+  overlay.querySelector('#gfxEffectsBtn').onclick=()=>{
+    SFX.uiClick(); localStorage.setItem('uf_gfx_effects',gfxEffectsEnabled()?'0':'1'); markGfxCustom(); refresh();
+  };
+  overlay.querySelector('#gfxResolutionBtn').onclick=()=>{
+    SFX.uiClick();
+    const idx=RES_SCALE_STEPS.findIndex(step=>step.id===getResScalePref());
+    setResScalePref(RES_SCALE_STEPS[(idx+1)%RES_SCALE_STEPS.length].id);
+    markGfxCustom(); fitCanvasToScreen(); refresh(); updateResScaleBtnLabel();
+  };
+  overlay.querySelector('#gfxCloseBtn').onclick=()=>{SFX.uiClick();overlay.remove();};
+  refresh();
+}
+
 function openSettingsModal(){
   const wrap = document.getElementById('wrap');
   const overlay = document.createElement('div');
@@ -1959,6 +2056,7 @@ function openSettingsModal(){
       <h2 style="font-size:16px; color:#0ff; text-shadow:0 0 8px #0ff; margin:0 0 14px;">SETTINGS</h2>
       <button id="touchToggleBtn" style="width:100%; margin-bottom:10px;">📱 Touch Controls: AUTO</button>
       <button id="btnSizeBtn" style="width:100%; margin-bottom:10px;">🔘 Button Size: NORMAL</button>
+      <button id="graphicsMenuBtn" style="width:100%; margin-bottom:10px;">🎮 Graphics: ${getGfxPresetLabel()}</button>
       <button id="resScaleBtn" style="width:100%; margin-bottom:10px;">🖥 Resolution: 100%</button>
       <button id="displayModeBtn" style="width:100%; margin-bottom:10px;">🖼 Display: FIT (bars)</button>
       <button id="difficultyBtn" style="width:100%; margin-bottom:10px;">⚔ Difficulty: NORMAL</button>
@@ -6670,6 +6768,7 @@ function drawFlares(){
 }
  
 function drawParticles(){
+  if(!gfxParticlesEnabled()) return;
   for(const p of particles){
     ctx.globalAlpha = p.life/p.maxLife;
     ctx.fillStyle = p.color;
@@ -7020,6 +7119,7 @@ const EARTH_SNOWFLAKES = Array.from({length:72}, () => ({
   drift: 0.25 + Math.random()*0.8, phase: Math.random()*Math.PI*2
 }));
 function drawEarthSnow(){
+  if(!gfxEffectsEnabled()) return;
   if(!isChristmasWindow() || (earthTheme && liveWeather.condition !== 'unknown' && liveWeather.condition !== 'snow')) return;
   ctx.save();
   for(const flake of EARTH_SNOWFLAKES){
@@ -7034,7 +7134,7 @@ function drawEarthSnow(){
 
 // Christmas trim: a restrained string of colored lights along the top edge.
 function drawChristmasOverlay(){
-  if(!isChristmasWindow()) return;
+  if(!gfxEffectsEnabled() || !isChristmasWindow()) return;
   ctx.save();
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = 'rgba(25,75,48,0.9)';
@@ -7309,13 +7409,16 @@ const STARS = Array.from({length:80}, () => ({
 }));
 function drawStars(){
   ctx.fillStyle=starColor;
-  for(const s of STARS){
+  const stride=gfxStarStride();
+  for(let i=0;i<STARS.length;i+=stride){
+    const s=STARS[i];
     const sy = (s.y0 + frame*s.speed) % H;
     ctx.fillRect(s.x, sy, s.size, s.size);
   }
 }
  
 function renderCorruptionEffects(){
+  if(!gfxEffectsEnabled()) return;
   if(corruptionNow() <= 0) return;
   // Photosensitivity setting: skip all flicker/inversion/aberration overlays.
   if(getReduceGlitchPref()) return;
