@@ -1192,7 +1192,6 @@ window.addEventListener('resize', fitCanvasToScreen);
 window.addEventListener('orientationchange', fitCanvasToScreen);
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', fitCanvasToScreen);
-  window.visualViewport.addEventListener('scroll', fitCanvasToScreen);
 }
 if(window.ResizeObserver){
   const canvasViewportObserver = new ResizeObserver(fitCanvasToScreen);
@@ -4390,6 +4389,7 @@ let bombs = [];
 let gasClouds = []; // Blimp death-gas -> ignites after a delay (see updateGasClouds)
  
 function spawnParticles(x,y,color,n=12,speed=3,size=3){
+  if(!gfxParticlesEnabled()) return;
   for(let i=0;i<n;i++){
     particles.push({
       x,y, vx: rand(-speed,speed), vy: rand(-speed,speed),
