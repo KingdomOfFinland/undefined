@@ -6872,7 +6872,7 @@ function drawTacticalLock(t,p,color){
 }
 function drawArcadeLock(t,p,color){
   const half=24-p*3, x=Math.round(t.x-half), y=Math.round(t.y-half), size=Math.round(half*2);
-  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=4; ctx.lineCap='square';
+  ctx.save(); ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=4; ctx.lineCap='square';
   ctx.setLineDash([]);
   ctx.strokeRect(x,y,size,4); ctx.strokeRect(x,y+size-4,size,4);
   ctx.fillRect(x,y,4,size); ctx.fillRect(x+size-4,y,4,size);
