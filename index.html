@@ -1210,6 +1210,8 @@ fitCanvasToScreen();
 // ---------- Sound Engine (procedural, Web Audio — no audio files needed) ----------
 const SFX = (() => {
   let actx = null;
+  let masterGain = null;
+  let volume = Math.max(0, Math.min(1, Number(localStorage.getItem('uf_sfx_volume') ?? 0.8)));
   let muted = false;
  
   function ac(){
@@ -1217,6 +1219,9 @@ const SFX = (() => {
       const AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return null;
       actx = new AC();
+      masterGain = actx.createGain();
+      masterGain.gain.value = volume;
+      masterGain.connect(actx.destination);
     }
     if(actx.state === 'suspended') actx.resume();
     return actx;
@@ -1238,7 +1243,7 @@ const SFX = (() => {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(vol, t0+attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
-    o.connect(g); g.connect(a.destination);
+    o.connect(g); g.connect(masterGain || a.destination);
     o.start(t0); o.stop(t0+dur+0.03);
   }
  
@@ -1259,13 +1264,15 @@ const SFX = (() => {
     const g = a.createGain();
     g.gain.setValueAtTime(vol, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
-    src.connect(filt); filt.connect(g); g.connect(a.destination);
+    src.connect(filt); filt.connect(g); g.connect(masterGain || a.destination);
     src.start(t0); src.stop(t0+dur+0.03);
   }
  
   return {
     setMuted(v){ muted = v; },
     isMuted(){ return muted; },
+    setVolume(v){ volume = Math.max(0, Math.min(1, Number(v)||0)); localStorage.setItem('uf_sfx_volume', String(volume)); if(masterGain) masterGain.gain.setTargetAtTime(volume, actx.currentTime, 0.025); },
+    getVolume(){ return volume; },
     getContext(){ return ac(); },
     shoot(){ tone('square', 880, 0.07, {vol:0.07, freqEnd:420}); },
     enemyShoot(){ tone('square', 300, 0.08, {vol:0.045, freqEnd:150}); },
@@ -1359,7 +1366,7 @@ const MUSIC = (() => {
     const a = ctx(); if(!a) return null;
     if(!master){
       master = a.createGain();
-      master.gain.value = 0.24; // bumped up from 0.16 — was getting buried under gameplay SFX
+      master.gain.value = Math.max(0, Math.min(1, Number(localStorage.getItem('uf_music_volume') ?? 0.55)));
       master.connect(a.destination);
     }
     return master;
@@ -1468,6 +1475,8 @@ const MUSIC = (() => {
       if(wasPlaying){ this.stop(); this.start(newScene); }
     },
     setIntensity(v){ intensity = v; },
+    setVolume(v){ const value=Math.max(0,Math.min(1,Number(v)||0)); localStorage.setItem('uf_music_volume',String(value)); if(master) master.gain.setTargetAtTime(value,ctx().currentTime,0.025); },
+    getVolume(){ return Math.max(0,Math.min(1,Number(localStorage.getItem('uf_music_volume') ?? 0.55))); },
     setDuck(v){ duckGain = v; }, // e.g. 0.4 while paused
     refreshMute(){
       if(SFX.isMuted()) this.stop();
@@ -1897,6 +1906,20 @@ function wireSettingsButtons(){
     };
   }
   updateGlitchBtnLabel();
+  const sfxVolume = document.getElementById('sfxVolume');
+  const musicVolume = document.getElementById('musicVolume');
+  const sfxVolumeValue = document.getElementById('sfxVolumeValue');
+  const musicVolumeValue = document.getElementById('musicVolumeValue');
+  if(sfxVolume){
+    sfxVolume.value = String(SFX.getVolume());
+    sfxVolumeValue.textContent = Math.round(SFX.getVolume()*100)+'%';
+    sfxVolume.oninput = () => { SFX.setVolume(sfxVolume.value); sfxVolumeValue.textContent=Math.round(SFX.getVolume()*100)+'%'; };
+  }
+  if(musicVolume){
+    musicVolume.value = String(MUSIC.getVolume());
+    musicVolumeValue.textContent = Math.round(MUSIC.getVolume()*100)+'%';
+    musicVolume.oninput = () => { MUSIC.setVolume(musicVolume.value); musicVolumeValue.textContent=Math.round(MUSIC.getVolume()*100)+'%'; };
+  }
   const wingmanTestBtn = document.getElementById('wingmanTestBtn');
   function refreshWingmanTestSetting(){
     const enabled = localStorage.getItem('uf_wingman_test') === '1';
@@ -2073,6 +2096,14 @@ function openSettingsModal(){
       <button id="resScaleBtn" style="width:100%; margin-bottom:10px;">🖥 Resolution: 100%</button>
       <button id="displayModeBtn" style="width:100%; margin-bottom:10px;">🖼 Display: FIT (bars)</button>
       <button id="difficultyBtn" style="width:100%; margin-bottom:10px;">⚔ Difficulty: NORMAL</button>
+      <div style="border-top:1px solid #145; margin:4px 0 10px; padding-top:10px; text-align:left;">
+        <div style="font-size:10px; color:#8cf; margin-bottom:8px;">🔊 AUDIO MIXER</div>
+        <label for="sfxVolume" style="display:block;font-size:9px;color:#9bc;margin-bottom:3px;">SOUND EFFECTS: <span id="sfxVolumeValue"></span></label>
+        <input id="sfxVolume" type="range" min="0" max="1" step="0.05" style="width:100%;margin:0 0 9px;">
+        <label for="musicVolume" style="display:block;font-size:9px;color:#9bc;margin-bottom:3px;">MUSIC: <span id="musicVolumeValue"></span></label>
+        <input id="musicVolume" type="range" min="0" max="1" step="0.05" style="width:100%;margin:0 0 4px;">
+        <div style="font-size:8px;color:#678;">Separate volume controls · saved on this device.</div>
+      </div>
       <button id="glitchToggleBtn" style="width:100%; margin-bottom:6px;">🌀 Glitch Effects: ON</button>
       <button id="wingmanTestBtn" style="width:100%; margin-bottom:6px;">✈ Wingman Test: OFF</button>
       <div style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">Experimental: starts a normal run with two AI wingmen. OFF by default; does not affect skins or aircraft stats.</div>
