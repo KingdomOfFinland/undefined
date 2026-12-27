@@ -2073,6 +2073,14 @@ function openSettingsModal(){
       <div style="font-size:9px; color:#789; margin-bottom:10px; text-align:left;">Turns off screen-inversion/flicker visuals from high-corruption waves. Recommended if you're sensitive to flashing effects.</div>
       <button id="openKeybindsBtn" style="width:100%; margin-bottom:10px;">🎹 Key Bindings</button>
       <div style="border-top:1px solid #145; margin:4px 0 10px; padding-top:10px; text-align:left;">
+        <label for="lockStyleSelect" style="display:block; font-size:10px; color:#8cf; margin-bottom:6px;">🎯 MISSILE LOCK-ON STYLE</label>
+        <select id="lockStyleSelect" style="width:100%; padding:8px; background:#031117; color:#cdeaff; border:1px solid #145; font-family:inherit;">
+          <option value="original">Original — classic circle</option>
+          <option value="classic">Classic brackets</option>
+        </select>
+        <div style="font-size:9px; color:#789; margin-top:5px;">Visual only. Does not change lock speed or missile behavior.</div>
+      </div>
+      <div style="border-top:1px solid #145; margin:4px 0 10px; padding-top:10px; text-align:left;">
         <div style="font-size:10px; color:#8cf; margin-bottom:6px;">🌍 LIVE WORLDWIDE WEATHER — EARTH MODE</div>
         <div style="display:flex; gap:5px; margin-bottom:6px;">
           <input id="weatherSearchInput" type="text" placeholder="Search any city (e.g. Phoenix, AZ)" style="flex:1; min-width:0; padding:7px; background:#031117; color:#cdeaff; border:1px solid #145; font-family:inherit;">
@@ -2099,6 +2107,12 @@ function openSettingsModal(){
   `;
   wrap.appendChild(overlay);
   wireSettingsButtons();
+  const lockStyleSelect = document.getElementById('lockStyleSelect');
+  lockStyleSelect.value = getLockOnStyle();
+  lockStyleSelect.onchange = () => {
+    SFX.uiClick();
+    localStorage.setItem('uf_lock_style', lockStyleSelect.value === 'classic' ? 'classic' : 'original');
+  };
   document.getElementById('settingsCloseBtn').onclick = () => { SFX.uiClick(); wrap.removeChild(overlay); };
 }
 
@@ -6789,18 +6803,50 @@ function drawBombs(){
   for(const b of bombs){ ctx.beginPath(); ctx.arc(b.x,b.y,5,0,Math.PI*2); ctx.fill(); }
 }
  
+function getLockOnStyle(){
+  const style = localStorage.getItem('uf_lock_style') || 'original';
+  return style === 'classic' ? 'classic' : 'original';
+}
+function drawClassicLockBrackets(t, progress, color){
+  const half = 25 - progress*3;
+  const arm = 9;
+  const x = t.x-half, y = t.y-half, w = half*2, h = half*2;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  // Four separate corner brackets — the classic targeting-computer look.
+  ctx.moveTo(x,y+arm); ctx.lineTo(x,y); ctx.lineTo(x+arm,y);
+  ctx.moveTo(x+w-arm,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+arm);
+  ctx.moveTo(x,y+h-arm); ctx.lineTo(x,y+h); ctx.lineTo(x+arm,y+h);
+  ctx.moveTo(x+w-arm,y+h); ctx.lineTo(x+w,y+h); ctx.lineTo(x+w,y+h-arm);
+  ctx.stroke();
+  ctx.globalAlpha = 0.45 + progress*0.55;
+  ctx.beginPath(); ctx.arc(t.x,t.y, 3+progress*2, 0, Math.PI*2); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
 function drawLockLine(){
   if(player.lockTarget && player.lockTarget.alive){
     const t = player.lockTarget;
     const p = player.lockProgress/40;
-    ctx.strokeStyle = p>=1 ? 'rgba(255,60,60,0.9)' : 'rgba(255,200,60,0.6)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4,4]);
-    ctx.beginPath(); ctx.moveTo(player.x,player.y); ctx.lineTo(t.x,t.y); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.strokeStyle = p>=1 ? '#f33':'#fc3';
-    ctx.beginPath(); ctx.arc(t.x,t.y, 22 - p*6, 0, Math.PI*2*p);
-    ctx.stroke();
+    const color = p>=1 ? '#ff3333' : '#ffcc55';
+    if(getLockOnStyle() === 'classic'){
+      drawClassicLockBrackets(t,p,color);
+      ctx.strokeStyle = p>=1 ? 'rgba(255,60,60,0.75)' : 'rgba(255,200,60,0.4)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(player.x,player.y); ctx.lineTo(t.x,t.y); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = p>=1 ? 'rgba(255,60,60,0.9)' : 'rgba(255,200,60,0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(player.x,player.y); ctx.lineTo(t.x,t.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = color;
+      ctx.beginPath(); ctx.arc(t.x,t.y, 22 - p*6, 0, Math.PI*2*p);
+      ctx.stroke();
+    }
   }
   if(player.shapeshiftLockTarget && player.shapeshiftLockTarget.alive){
     const t = player.shapeshiftLockTarget;
