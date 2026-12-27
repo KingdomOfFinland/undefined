@@ -2085,6 +2085,11 @@ function openSettingsModal(){
         <select id="lockStyleSelect" style="width:100%; padding:8px; background:#031117; color:#cdeaff; border:1px solid #145; font-family:inherit;">
           <option value="original">Original — classic circle</option>
           <option value="classic">Classic brackets</option>
+          <option value="aero">Aero — glossy Vista HUD</option>
+          <option value="tactical">Tactical — military HUD</option>
+          <option value="arcade">Arcade — retro pixel</option>
+          <option value="hologram">Hologram — scanner rings</option>
+          <option value="yellowfin">Yellowfin — cyan/green HUD</option>
         </select>
         <div style="font-size:9px; color:#789; margin-top:5px;">Visual only. Does not change lock speed or missile behavior.</div>
       </div>
@@ -2119,7 +2124,8 @@ function openSettingsModal(){
   lockStyleSelect.value = getLockOnStyle();
   lockStyleSelect.onchange = () => {
     SFX.uiClick();
-    localStorage.setItem('uf_lock_style', lockStyleSelect.value === 'classic' ? 'classic' : 'original');
+    const allowed = ['original','classic','aero','tactical','arcade','hologram','yellowfin'];
+    localStorage.setItem('uf_lock_style', allowed.includes(lockStyleSelect.value) ? lockStyleSelect.value : 'original');
   };
   document.getElementById('settingsCloseBtn').onclick = () => { SFX.uiClick(); wrap.removeChild(overlay); };
 }
@@ -6813,7 +6819,7 @@ function drawBombs(){
  
 function getLockOnStyle(){
   const style = localStorage.getItem('uf_lock_style') || 'original';
-  return style === 'classic' ? 'classic' : 'original';
+  return ['classic','aero','tactical','arcade','hologram','yellowfin'].includes(style) ? style : 'original';
 }
 function drawClassicLockBrackets(t, progress, color){
   const half = 25 - progress*3;
@@ -6823,7 +6829,6 @@ function drawClassicLockBrackets(t, progress, color){
   ctx.lineWidth = 2;
   ctx.setLineDash([]);
   ctx.beginPath();
-  // Four separate corner brackets — the classic targeting-computer look.
   ctx.moveTo(x,y+arm); ctx.lineTo(x,y); ctx.lineTo(x+arm,y);
   ctx.moveTo(x+w-arm,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w,y+arm);
   ctx.moveTo(x,y+h-arm); ctx.lineTo(x,y+h); ctx.lineTo(x+arm,y+h);
@@ -6833,40 +6838,110 @@ function drawClassicLockBrackets(t, progress, color){
   ctx.beginPath(); ctx.arc(t.x,t.y, 3+progress*2, 0, Math.PI*2); ctx.stroke();
   ctx.globalAlpha = 1;
 }
+function drawAeroLock(t,p,color){
+  const pulse = 1 + Math.sin(frame*0.12)*1.5;
+  ctx.save(); ctx.translate(t.x,t.y);
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  ctx.shadowColor = '#8ff'; ctx.shadowBlur = 9;
+  ctx.beginPath(); ctx.arc(0,0,22+pulse,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,245,255,0.9)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(0,0,17,0,Math.PI*2); ctx.stroke();
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a)*25,Math.sin(a)*25);
+    ctx.lineTo(Math.cos(a)*30,Math.sin(a)*30); ctx.stroke();
+  }
+  ctx.strokeStyle=color; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(0,0,22,-Math.PI/2,-Math.PI/2+Math.PI*2*p); ctx.stroke();
+  ctx.fillStyle='rgba(180,245,255,0.16)'; ctx.beginPath(); ctx.arc(0,0,13,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawTacticalLock(t,p,color){
+  const half=27-p*4, arm=11, x=t.x-half, y=t.y-half, size=half*2;
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=1.8; ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(x,y+arm); ctx.lineTo(x,y); ctx.lineTo(x+arm,y);
+  ctx.moveTo(x+size-arm,y); ctx.lineTo(x+size,y); ctx.lineTo(x+size,y+arm);
+  ctx.moveTo(x,y+size-arm); ctx.lineTo(x,y+size); ctx.lineTo(x+arm,y+size);
+  ctx.moveTo(x+size-arm,y+size); ctx.lineTo(x+size,y+size); ctx.lineTo(x+size,y+size-arm);
+  ctx.moveTo(t.x-5,t.y); ctx.lineTo(t.x+5,t.y);
+  ctx.moveTo(t.x,t.y-5); ctx.lineTo(t.x,t.y+5); ctx.stroke();
+  ctx.fillStyle=color; ctx.font='9px monospace'; ctx.textAlign='center';
+  ctx.fillText(p>=1?'LOCK':'TRACK',t.x,t.y+size+13);
+  ctx.restore();
+}
+function drawArcadeLock(t,p,color){
+  const half=24-p*3, x=Math.round(t.x-half), y=Math.round(t.y-half), size=Math.round(half*2);
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=4; ctx.lineCap='square';
+  ctx.setLineDash([]);
+  ctx.strokeRect(x,y,size,4); ctx.strokeRect(x,y+size-4,size,4);
+  ctx.fillRect(x,y,4,size); ctx.fillRect(x+size-4,y,4,size);
+  ctx.fillStyle='#fff'; ctx.fillRect(Math.round(t.x)-2,Math.round(t.y)-2,4,4);
+  ctx.fillStyle=color; ctx.font='bold 10px monospace'; ctx.textAlign='center';
+  ctx.fillText(p>=1?'LOCKED':'LOCKING',t.x,y-7);
+  ctx.restore();
+}
+function drawHologramLock(t,p,color){
+  const spin=frame*0.025, radius=25-p*4;
+  ctx.save(); ctx.translate(t.x,t.y);
+  ctx.strokeStyle=color; ctx.lineWidth=1.3; ctx.shadowColor=color; ctx.shadowBlur=12;
+  ctx.setLineDash([5,4]); ctx.beginPath(); ctx.arc(0,0,radius,spin,spin+Math.PI*2*p); ctx.stroke();
+  ctx.setLineDash([2,5]); ctx.beginPath(); ctx.arc(0,0,radius-6,-spin,Math.PI*2-spin); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha=0.55; ctx.beginPath(); ctx.moveTo(-31,0); ctx.lineTo(31,0);
+  ctx.moveTo(0,-31); ctx.lineTo(0,31); ctx.stroke();
+  ctx.globalAlpha=0.35;
+  for(let y=-15;y<=15;y+=5){ ctx.beginPath(); ctx.moveTo(-12,y); ctx.lineTo(12,y); ctx.stroke(); }
+  ctx.restore();
+}
+function drawYellowfinLock(t,p,color){
+  const pulse=1+Math.sin(frame*0.16)*2;
+  ctx.save(); ctx.translate(t.x,t.y);
+  ctx.strokeStyle=p>=1?'#8cff65':'#00e6c3'; ctx.lineWidth=2;
+  ctx.shadowColor='#00ffc8'; ctx.shadowBlur=10;
+  ctx.beginPath(); ctx.arc(0,0,20+pulse,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='#b8ff65'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(0,0,27,-Math.PI/2,-Math.PI/2+Math.PI*2*p); ctx.stroke();
+  ctx.setLineDash([3,5]); ctx.beginPath(); ctx.arc(0,0,13,0,Math.PI*2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#caff8a'; ctx.fillRect(-2,-2,4,4);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a)*30,Math.sin(a)*30);
+    ctx.lineTo(Math.cos(a)*36,Math.sin(a)*36); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawLockLine(){
   if(player.lockTarget && player.lockTarget.alive){
-    const t = player.lockTarget;
-    const p = player.lockProgress/40;
-    const color = p>=1 ? '#ff3333' : '#ffcc55';
-    if(getLockOnStyle() === 'classic'){
-      drawClassicLockBrackets(t,p,color);
-      ctx.strokeStyle = p>=1 ? 'rgba(255,60,60,0.75)' : 'rgba(255,200,60,0.4)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4,4]);
-      ctx.beginPath(); ctx.moveTo(player.x,player.y); ctx.lineTo(t.x,t.y); ctx.stroke();
-      ctx.setLineDash([]);
-    } else {
-      ctx.strokeStyle = p>=1 ? 'rgba(255,60,60,0.9)' : 'rgba(255,200,60,0.6)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4,4]);
-      ctx.beginPath(); ctx.moveTo(player.x,player.y); ctx.lineTo(t.x,t.y); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.strokeStyle = color;
-      ctx.beginPath(); ctx.arc(t.x,t.y, 22 - p*6, 0, Math.PI*2*p);
-      ctx.stroke();
+    const t=player.lockTarget;
+    const p=Math.max(0,Math.min(1,player.lockProgress/40));
+    const color=p>=1?'#ff3333':'#ffcc55';
+    const style=getLockOnStyle();
+    if(style==='classic') drawClassicLockBrackets(t,p,color);
+    else if(style==='aero') drawAeroLock(t,p,color);
+    else if(style==='tactical') drawTacticalLock(t,p,color);
+    else if(style==='arcade') drawArcadeLock(t,p,color);
+    else if(style==='hologram') drawHologramLock(t,p,color);
+    else if(style==='yellowfin') drawYellowfinLock(t,p,color);
+    else {
+      ctx.strokeStyle=color; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(t.x,t.y,22-p*6,0,Math.PI*2*p); ctx.stroke();
     }
-  }
-  if(player.shapeshiftLockTarget && player.shapeshiftLockTarget.alive){
-    const t = player.shapeshiftLockTarget;
-    const p = player.shapeshiftLockProgress/40;
-    ctx.strokeStyle = p>=1 ? 'rgba(255,138,216,0.9)' : 'rgba(255,138,216,0.45)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([2,3]);
+    ctx.strokeStyle=p>=1?'rgba(255,60,60,0.75)':'rgba(255,200,60,0.4)';
+    ctx.lineWidth=1; ctx.setLineDash([4,4]);
     ctx.beginPath(); ctx.moveTo(player.x,player.y); ctx.lineTo(t.x,t.y); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.strokeStyle = '#ff8ad8';
-    ctx.beginPath(); ctx.arc(t.x,t.y, 30 - p*6, 0, Math.PI*2*p);
-    ctx.stroke();
+  }
+  if(player.shapeshiftLockTarget && player.shapeshiftLockTarget.alive){
+    const t=player.shapeshiftLockTarget;
+    const p=player.shapeshiftLockProgress/40;
+    ctx.strokeStyle=p>=1?'rgba(255,138,216,0.9)':'rgba(255,138,216,0.45)';
+    ctx.lineWidth=1.5; ctx.setLineDash([2,3]);
+    ctx.beginPath(); ctx.moveTo(player.x,player.y); ctx.lineTo(t.x,t.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle='#ff8ad8';
+    ctx.beginPath(); ctx.arc(t.x,t.y,30-p*6,0,Math.PI*2*p); ctx.stroke();
   }
 }
  
